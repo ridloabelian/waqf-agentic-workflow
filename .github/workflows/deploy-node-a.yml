@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'node-a/**'
+      - 'shared/**'
       - '.github/workflows/deploy-node-a.yml'
   workflow_dispatch:
 
@@ -12,12 +13,27 @@ jobs:
   deploy:
     name: Deploy to Node A (SS.001+002)
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Check configuration
+        id: config
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          if [ -n "$TS_OAUTH_CLIENT_ID" ] && [ -n "$TS_OAUTH_SECRET" ] && [ -n "$SSH_PRIVATE_KEY" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Node A deploy skipped: configure TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET, and SSH_PRIVATE_KEY secrets."
+          fi
+
       - name: Setup Tailscale
+        if: steps.config.outputs.ready == 'true'
         uses: tailscale/github-action@v2
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
@@ -25,43 +41,43 @@ jobs:
           tags: tag:ci
 
       - name: Deploy to Node A
+        if: steps.config.outputs.ready == 'true'
         env:
-          NODE_A_IP: 100.101.211.85
+          NODE_HOST: ${{ vars.NODE_A_HOST || 'gmktec' }}
+          SSH_USER: ${{ vars.WAQF_SSH_USER || 'ridlo' }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
-          echo "🚀 Deploying to Node A — Pengelolaan & Pengembangan (SS.001+002)"
-          
-          # Setup SSH key
+          echo "🚀 Deploying to Node A ($NODE_HOST) — Pengelolaan & Pengembangan (SS.001+002)"
+
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          
-          # Add host to known_hosts
-          ssh-keyscan -H $NODE_A_IP >> ~/.ssh/known_hosts 2>/dev/null || true
-          
-          # Deploy via SSH
-          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no ridlo@$NODE_A_IP << 'EOF'
-            echo "📡 Connected to Node A ($NODE_A_IP)"
-            
-            # Pull latest changes
-            cd /opt/waqf || mkdir -p /opt/waqf && cd /opt/waqf
-            git pull origin main || git clone https://github.com/ridloabelian/waqf-agentic-workflow.git .
-            
-            # Deploy Node A stack
+          ssh-keyscan -H "$NODE_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${SSH_USER}@${NODE_HOST}" << 'EOF'
+            set -euo pipefail
+            mkdir -p /opt/waqf
+            cd /opt/waqf
+            if [ -d .git ]; then
+              git pull origin main
+            else
+              git clone https://github.com/ridloabelian/waqf-agentic-workflow.git .
+            fi
+
             cd node-a
-            echo "🐳 Stopping existing containers..."
             docker compose down
-            
-            echo "🐳 Starting new containers..."
             docker compose up -d
-            
-            echo "✅ Node A deployed successfully"
             docker compose ps
           EOF
 
       - name: Verify Deployment
+        if: steps.config.outputs.ready == 'true'
+        env:
+          NODE_HOST: ${{ vars.NODE_A_HOST || 'gmktec' }}
         run: |
-          echo "🔍 Verifying Node A services..."
-          curl -s http://100.101.211.85:8069/web/database/selector 2>/dev/null && echo "✅ Odoo OK" || echo "⚠️ Odoo check failed"
-          curl -s http://100.101.211.85:5678/healthz 2>/dev/null && echo "✅ N8N OK" || echo "⚠️ N8N check failed"
-          curl -s http://100.101.211.85:3000/api/health 2>/dev/null && echo "✅ Grafana OK" || echo "⚠️ Grafana check failed"
+          echo "🔍 Verifying Node A services on $NODE_HOST..."
+          curl -fsS --max-time 5 "http://${NODE_HOST}:8069/web/database/selector" >/dev/null && echo "✅ Odoo OK" || echo "⚠️ Odoo check failed"
+          curl -fsS --max-time 5 "http://${NODE_HOST}:5678/healthz" >/dev/null && echo "✅ n8n OK" || echo "⚠️ n8n check failed"
+          curl -fsS --max-time 5 "http://${NODE_HOST}:3000/api/health" >/dev/null && echo "✅ Grafana OK" || echo "⚠️ Grafana check failed"
+          curl -fsS --max-time 5 "http://${NODE_HOST}:3100/ready" >/dev/null && echo "✅ Loki OK" || echo "⚠️ Loki check failed"
         continue-on-error: true

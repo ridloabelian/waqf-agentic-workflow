@@ -1,0 +1,34 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /var/lib/promtail/positions.yaml
+
+clients:
+  - url: http://${NODE_A_HOST:-gmktec}:${LOKI_PORT:-3100}/loki/api/v1/push
+
+scrape_configs:
+  - job_name: node-b-system-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          cluster: waqf-cluster
+          node: node-b
+          hostname: rog
+          schemes: SS.003+004
+          domain: penerimaan
+          __path__: /var/log/*.log
+
+  - job_name: node-b-syslog
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          cluster: waqf-cluster
+          node: node-b
+          hostname: rog
+          schemes: SS.003+004
+          domain: penerimaan
+          __path__: /var/log/syslog

@@ -1,0 +1,54 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: waqf-cluster
+    environment: production
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          node: "node-a"
+          schemes: "SS.001+002"
+
+  - job_name: "node-a-exporter"
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          node: "node-a"
+          hostname: "gmktec"
+          schemes: "SS.001+002"
+          domain: "pengembangan"
+
+  - job_name: "loki"
+    static_configs:
+      - targets: ["loki:3100"]
+        labels:
+          node: "node-a"
+          schemes: "SS.001+002"
+
+  # Remote cluster nodes over Tailscale MagicDNS
+  - job_name: "cluster-nodes"
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ["rog:9100"]
+        labels:
+          node: "node-b"
+          hostname: "rog"
+          schemes: "SS.003+004"
+          domain: "penerimaan"
+      - targets: ["msi:9100"]
+        labels:
+          node: "node-c"
+          hostname: "msi"
+          schemes: "SS.005+006"
+          domain: "penjagaan"
+      - targets: ["zenbook:9100"]
+        labels:
+          node: "node-d"
+          hostname: "zenbook"
+          schemes: "SS.007+008"
+          domain: "penyaluran"

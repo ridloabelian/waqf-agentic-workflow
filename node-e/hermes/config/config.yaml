@@ -1,0 +1,28 @@
+# Hermes Agent Configuration — Node E (Keuangan & Pelaporan: SS.009 + SS.010, Level 9)
+# Routes through local 9Router (backed by native Apple M4 Ollama + cluster fallbacks).
+
+model:
+  provider: openai
+  default: qwen2.5:14b
+
+fallback_providers:
+  - provider: openai
+    model: llama3.1:8b
+
+terminal:
+  backend: local
+  enabled: false
+
+memory:
+  embeddings: true
+  max_context_messages: 32
+
+waqf:
+  node: node-e
+  domain: keuangan_pelaporan
+  certification_level: 9
+  accounting_standard: PSAK_412_112
+  schemes:
+    - SS.009
+    - SS.010
+  odoo_upstream: http://gmktec:8069

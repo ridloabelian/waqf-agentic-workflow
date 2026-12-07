@@ -1,62 +1,77 @@
-name: Validate Docker Compose
+name: Validate WAQF Cluster Configs
 
 on:
   push:
     branches: [main, develop]
     paths:
-      - 'node-*/docker-compose.yml'
-      - 'docker-compose/**'
+      - 'node-*/**'
+      - 'shared/**'
+      - 'scripts/**'
+      - '.github/workflows/validate.yml'
   pull_request:
     branches: [main]
     paths:
-      - 'node-*/docker-compose.yml'
-      - 'docker-compose/**'
+      - 'node-*/**'
+      - 'shared/**'
+      - 'scripts/**'
+      - '.github/workflows/validate.yml'
 
 jobs:
   validate:
-    name: Validate Compose Files
+    name: Validate Compose, Scripts, JSON, YAML & LSP BWI
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Docker Compose
-        run: |
-          docker compose version
+      - name: Check Docker Compose v2
+        run: docker compose version
 
-      - name: Validate Node A (SS.001+002)
+      - name: Validate Docker Compose Files (Nodes A–E)
         run: |
-          echo "🔍 Validating Node A — Pengelolaan & Pengembangan..."
-          docker compose -f node-a/docker-compose.yml config > /dev/null
-          echo "✅ Node A valid"
+          for node in node-a node-b node-c node-d node-e; do
+            echo "🔍 Validating ${node}/docker-compose.yml..."
+            docker compose -f "${node}/docker-compose.yml" config > /dev/null
+            echo "✅ ${node} valid"
+          done
 
-      - name: Validate Node B (SS.003+004)
+      - name: Validate Shell Scripts (bash -n)
         run: |
-          echo "🔍 Validating Node B — Penerimaan Wakaf..."
-          docker compose -f node-b/docker-compose.yml config > /dev/null
-          echo "✅ Node B valid"
+          shopt -s globstar nullglob
+          for script in scripts/*.sh node-*/**/*.sh shared/**/*.sh; do
+            echo "🔍 Checking syntax: ${script}"
+            bash -n "${script}"
+          done
+          echo "✅ All shell scripts passed syntax check"
 
-      - name: Validate Node C (SS.005+006)
+      - name: Validate JSON Files (jq)
         run: |
-          echo "🔍 Validating Node C — Penjagaan Aset..."
-          docker compose -f node-c/docker-compose.yml config > /dev/null
-          echo "✅ Node C valid"
+          shopt -s globstar nullglob
+          for file in node-*/**/*.json; do
+            echo "🔍 Validating JSON: ${file}"
+            jq empty "${file}"
+          done
+          echo "✅ All JSON files valid"
 
-      - name: Validate Node D (SS.007+008)
+      - name: Validate YAML Files
         run: |
-          echo "🔍 Validating Node D — Penyaluran Manfaat..."
-          docker compose -f node-d/docker-compose.yml config > /dev/null
-          echo "✅ Node D valid"
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
+          python3 -c '
+          import glob, sys, yaml
+          files = sorted(
+              glob.glob("node-*/**/*.yml", recursive=True)
+              + glob.glob("node-*/**/*.yaml", recursive=True)
+              + glob.glob(".github/workflows/*.yml")
+          )
+          for path in files:
+              print(f"🔍 Parsing YAML: {path}")
+              with open(path, "r", encoding="utf-8") as fh:
+                  yaml.safe_load(fh)
+          print(f"✅ Validated {len(files)} YAML files")
+          '
 
-      - name: Summary
+      - name: Verify LSP BWI Scheme Coverage (SS.001–SS.010)
         run: |
-          echo ""
-          echo "═══════════════════════════════════════════════════"
-          echo "  All LSP BWI node configs validated ✅"
-          echo "═══════════════════════════════════════════════════"
-          echo "  SS.001+002 — Node A (Pengelolaan) ✅"
-          echo "  SS.003+004 — Node B (Penerimaan) ✅"
-          echo "  SS.005+006 — Node C (Penjagaan) ✅"
-          echo "  SS.007+008 — Node D (Penyaluran) ✅"
-          echo "═══════════════════════════════════════════════════"
+          chmod +x scripts/lsp-bwi-sync.sh
+          ./scripts/lsp-bwi-sync.sh --check

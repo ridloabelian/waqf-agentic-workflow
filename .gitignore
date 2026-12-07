@@ -1,0 +1,30 @@
+# Environment and secrets
+.env
+node-*/.env
+*.local.env
+
+# Logs
+*.log
+health-check.log
+
+# Backups and database dumps
+backups/
+*.sql
+*.dump
+*.tar.gz
+*.sha256
+
+# Odoo custom addons (downloaded or mounted locally per deployment)
+node-a/odoo/addons/*
+!node-a/odoo/addons/.gitkeep
+!node-a/odoo/addons/README.md
+
+# Mosquitto runtime state
+node-c/mosquitto/data/
+node-c/mosquitto/log/
+
+# OS and tooling artifacts
+.DS_Store
+Thumbs.db
+__pycache__/
+.venv/

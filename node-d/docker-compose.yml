@@ -1,28 +1,35 @@
-version: '3.8'
-
 # Node D — SS.007 + SS.008 — Penyaluran Manfaat
 # ZenBook 14 UX433FA (i7-8565U, 16GB RAM, UHD 620, NVMe 512GB)
-# Light models only — phi4, qwen2.5
+# NOTE: Low-power U-series CPU — run single light model at a time (phi4 / qwen2.5:7b)
 
 services:
-  # Hermes Agent — Penyaluran
+  # Hermes Agent — Penyaluran & Mauquf 'Alaih Workflow (SS.007 + SS.008)
   hermes-penyaluran:
-    image: hermes-agent:latest
+    build:
+      context: ../shared/hermes
+      dockerfile: Dockerfile
+    image: waqf-hermes-agent:latest
     container_name: waqf-penyaluran-agent
     restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
     environment:
-      - HERMES_PROFILE=waqf
-      - HERMES_ROLE=penyaluran
-      - HERMES_NODE=node-d
-      - LSP_BWI_SCHEMES=SS.007,SS.008
-      - OLLAMA_HOST=http://ollama:11434
+      HERMES_HOME: /opt/data
+      WAQF_NODE: node-d
+      WAQF_ROLE: penyaluran
+      LSP_BWI_SCHEMES: SS.007,SS.008
+      OPENAI_BASE_URL: ${NODE_D_OPENAI_BASE_URL:-http://ollama:11434/v1}
+      OPENAI_API_KEY: ${ROUTER_API_KEY:-ollama-local}
+      WAQF_FALLBACK_BASE_URL: http://${NODE_E_HOST:-macbook-pro}:${ROUTER_PORT:-20128}/v1
+      ODOO_BASE_URL: http://${NODE_A_HOST:-gmktec}:8069
     volumes:
-      - hermes_data:/home/hermes/.hermes
-      - ./hermes/config:/home/hermes/.hermes/config
+      - hermes_data:/opt/data
+      - ./hermes/config:/opt/waqf-profile:ro
     networks:
       - waqf-network
 
-  # Ollama (Secondary) — Light models
+  # Ollama (Secondary) — Light models tuned for i7-8565U
   ollama:
     image: ollama/ollama:latest
     container_name: waqf-ollama-penyaluran
@@ -32,12 +39,38 @@ services:
     ports:
       - "11434:11434"
     environment:
-      - OLLAMA_HOST=0.0.0.0
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: 10m
     networks:
       - waqf-network
-    # Pull light models:
-    # docker exec waqf-ollama-penyaluran ollama pull phi4
-    # docker exec waqf-ollama-penyaluran ollama pull qwen2.5:7b
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    # Pull light models using: ./node-d/ollama/pull-models.sh
+
+  # Node Exporter — Host metrics for Node A Prometheus
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: waqf-node-d-exporter
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    ports:
+      - "9100:9100"
+    networks:
+      - waqf-network
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.rootfs=/rootfs"
+      - "--path.sysfs=/host/sys"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
 
 volumes:
   hermes_data:

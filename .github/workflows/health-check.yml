@@ -10,7 +10,7 @@ jobs:
   health-check:
     name: Check WAQF Cluster Status
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -46,7 +46,7 @@ jobs:
         if: steps.config.outputs.tailscale_ready == 'true'
         run: |
           chmod +x scripts/health-check.sh
-          ./scripts/health-check.sh
+          ./scripts/health-check.sh --services --log-file health-check.log
 
       - name: Upload Results
         uses: actions/upload-artifact@v4

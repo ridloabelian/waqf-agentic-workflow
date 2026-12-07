@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'node-d/**'
+      - 'shared/**'
       - '.github/workflows/deploy-node-d.yml'
   workflow_dispatch:
 
@@ -12,12 +13,27 @@ jobs:
   deploy:
     name: Deploy to Node D (SS.007+008)
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Check configuration
+        id: config
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          if [ -n "$TS_OAUTH_CLIENT_ID" ] && [ -n "$TS_OAUTH_SECRET" ] && [ -n "$SSH_PRIVATE_KEY" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Node D deploy skipped: configure TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET, and SSH_PRIVATE_KEY secrets."
+          fi
+
       - name: Setup Tailscale
+        if: steps.config.outputs.ready == 'true'
         uses: tailscale/github-action@v2
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
@@ -25,30 +41,40 @@ jobs:
           tags: tag:ci
 
       - name: Deploy to Node D
+        if: steps.config.outputs.ready == 'true'
         env:
-          NODE_D_IP: 100.123.94.89
+          NODE_HOST: ${{ vars.NODE_D_HOST || 'zenbook' }}
+          SSH_USER: ${{ vars.WAQF_SSH_USER || 'ridlo' }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
-          echo "🚀 Deploying to Node D — Penyaluran Manfaat (SS.007+008)"
-          
+          echo "🚀 Deploying to Node D ($NODE_HOST) — Penyaluran Manfaat (SS.007+008)"
+
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H $NODE_D_IP >> ~/.ssh/known_hosts 2>/dev/null || true
-          
-          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no ridlo@$NODE_D_IP << 'EOF'
-            cd /opt/waqf || mkdir -p /opt/waqf && cd /opt/waqf
-            git pull origin main || git clone https://github.com/ridloabelian/waqf-agentic-workflow.git .
+          ssh-keyscan -H "$NODE_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${SSH_USER}@${NODE_HOST}" << 'EOF'
+            set -euo pipefail
+            mkdir -p /opt/waqf
+            cd /opt/waqf
+            if [ -d .git ]; then
+              git pull origin main
+            else
+              git clone https://github.com/ridloabelian/waqf-agentic-workflow.git .
+            fi
+
             cd node-d
-            echo "🐳 Stopping existing containers..."
             docker compose down
-            echo "🐳 Starting new containers..."
-            docker compose up -d
-            echo "✅ Node D deployed successfully"
+            docker compose up -d --build
             docker compose ps
           EOF
 
       - name: Verify Deployment
+        if: steps.config.outputs.ready == 'true'
+        env:
+          NODE_HOST: ${{ vars.NODE_D_HOST || 'zenbook' }}
         run: |
-          echo "🔍 Verifying Node D services..."
-          curl -s http://100.123.94.89:11434/api/tags 2>/dev/null && echo "✅ Ollama OK" || echo "⚠️ Ollama check failed"
+          echo "🔍 Verifying Node D services on $NODE_HOST..."
+          curl -fsS --max-time 5 "http://${NODE_HOST}:11434/api/tags" >/dev/null && echo "✅ Ollama OK" || echo "⚠️ Ollama check failed"
         continue-on-error: true

@@ -1,51 +1,93 @@
-version: '3.8'
-
 # Node C — SS.005 + SS.006 — Penjagaan Aset
 # MSI Bravo 15 A4DDR (Ryzen 7 4800H, 8GB RAM, RX 5500M, SSD 500GB)
-# NOTE: RAM 8GB — lightweight mode, text-only, no embeddings, no Ollama
+# NOTE: RAM 8GB — lightweight mode, text-only, no embeddings, no local Ollama
 
 services:
-  # Hermes Agent (Lightweight) — Penjagaan
+  # Hermes Agent (Lightweight) — Penjagaan & Asset Monitoring (SS.005 + SS.006)
   hermes-penjagaan:
-    image: hermes-agent:latest
+    build:
+      context: ../shared/hermes
+      dockerfile: Dockerfile
+    image: waqf-hermes-agent:latest
     container_name: waqf-penjagaan-agent
     restart: unless-stopped
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
     environment:
-      - HERMES_PROFILE=waqf
-      - HERMES_ROLE=penjagaan
-      - HERMES_NODE=node-c
-      - LSP_BWI_SCHEMES=SS.005,SS.006
-      - HERMES_MODE=lightweight
-      - HERMES_FEATURES=text-only,no-embeddings
+      HERMES_HOME: /opt/data
+      WAQF_NODE: node-c
+      WAQF_ROLE: penjagaan
+      LSP_BWI_SCHEMES: SS.005,SS.006
+      WAQF_MODE: lightweight
+      HERMES_FEATURES: text-only,no-embeddings
+      OPENAI_BASE_URL: ${NODE_C_OPENAI_BASE_URL:-http://${NODE_E_HOST:-macbook-pro}:${ROUTER_PORT:-20128}/v1}
+      OPENAI_API_KEY: ${ROUTER_API_KEY:-ollama-local}
+      MQTT_BROKER_HOST: mqtt-broker
+      MQTT_BROKER_PORT: "1883"
     volumes:
-      - hermes_data:/home/hermes/.hermes
-      - ./hermes/config:/home/hermes/.hermes/config
+      - hermes_data:/opt/data
+      - ./hermes/config:/opt/waqf-profile:ro
     networks:
       - waqf-network
-    # Resource limits for 8GB RAM
+    mem_limit: 4g
     deploy:
       resources:
         limits:
           memory: 4G
         reservations:
-          memory: 2G
+          memory: 1G
 
-  # Surveillance / IoT Bridge
+  # Surveillance / IoT MQTT Broker (Eclipse Mosquitto 2.x)
   mqtt-broker:
-    image: eclipse-mosquitto:latest
+    image: eclipse-mosquitto:2
     container_name: waqf-mqtt
     restart: unless-stopped
     ports:
       - "1883:1883"
       - "9001:9001"
     volumes:
-      - ./mosquitto/config:/mosquitto/config
-      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
     networks:
       - waqf-network
+    mem_limit: 512m
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mosquitto_sub -h localhost -p 1883 -t '$$SYS/broker/uptime' -C 1 -i healthcheck -W 3 >/dev/null 2>&1 || exit 1"
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Node Exporter — Allows Node A Prometheus to monitor 8GB RAM headroom
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: waqf-node-c-exporter
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    ports:
+      - "9100:9100"
+    networks:
+      - waqf-network
+    mem_limit: 128m
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.rootfs=/rootfs"
+      - "--path.sysfs=/host/sys"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
 
 volumes:
   hermes_data:
+  mosquitto_data:
+  mosquitto_log:
 
 networks:
   waqf-network:

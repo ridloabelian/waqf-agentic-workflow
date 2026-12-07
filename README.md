@@ -1,8 +1,7 @@
 # WAQF — Waqf Agentic Workflow
 
 > **W**akaf **A**gentic **W**orkflow  
-> Distributed AI agent orchestration mapped to 10 LSP BWI (Badan Wakaf Indonesia) nazhir certification schemes (SS.001–SS.010).  
-> Mapped to 10 LSP BWI (Badan Wakaf Indonesia) certification schemes across 5 agent nodes + 1 dashboard.
+> Distributed AI agent orchestration mapped to 10 LSP BWI (Badan Wakaf Indonesia) nazhir certification schemes (SS.001–SS.010) across 5 agent nodes + 1 operations display.
 
 ---
 
@@ -11,33 +10,35 @@
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                         WAQF AGENTIC WORKFLOW                           │
-│                    (Tailscale Mesh Network — 6 Nodes)                     │
+│                    (Tailscale Mesh Network — 6 Nodes)                   │
 ├─────────────────────────────────────────────────────────────────────────┤
-│  NODE A (SS.001+002)    │  NODE B (SS.003+004)    │  NODE C (SS.005+006)  │
-│  ┌─────────────────┐   │  ┌─────────────────┐   │  ┌─────────────────┐  │
-│  │ PENGEMBANGAN    │   │  │ PENERIMAAN      │   │  │ PENJAGAAN       │  │
-│  │ Agent           │   │  │ Agent           │   │  │ Agent           │  │
-│  │ • Perencanaan   │   │  │ • Perencanaan   │   │  │ • Keamanan aset │  │
-│  │   investasi     │   │  │   penerimaan    │   │  │ • Maintenance   │  │
-│  │ • Monitoring    │   │  │ • Verifikasi    │   │  │ • Compliance    │  │
-│  │   aset          │   │  │   harta wakaf   │   │  │   audit         │  │
-│  │ • Optimasi      │   │  │ • Registrasi    │   │  │ • Risk          │  │
-│  │   portfolio     │   │  │   database      │   │  │   assessment    │  │
-│  └─────────────────┘   │  └─────────────────┘   │  └─────────────────┘  │
-├─────────────────────────────────────────────────────────────────────────┤
+│  NODE A (SS.001+002)    │  NODE B (SS.003+004)    │  NODE C (SS.005+006)│
+│  ┌─────────────────┐    │  ┌─────────────────┐    │  ┌─────────────────┐│
+│  │ PENGEMBANGAN    │    │  │ PENERIMAAN      │    │  │ PENJAGAAN       ││
+│  │ Agent           │    │  │ Agent           │    │  │ Agent           ││
+│  │ • Perencanaan   │    │  │ • Perencanaan   │    │  │ • Keamanan aset ││
+│  │   investasi     │    │  │   penerimaan    │    │  │ • Maintenance   ││
+│  │ • Monitoring    │    │  │ • Verifikasi    │    │  │ • Compliance    ││
+│  │   aset          │    │  │   harta wakaf   │    │  │   audit         ││
+│  │ • Optimasi      │    │  │ • Registrasi    │    │  │ • Risk          ││
+│  │   portfolio     │    │  │   database      │    │  │   assessment    ││
+│  └─────────────────┘    │  └─────────────────┘    │  └─────────────────┘│
+├─────────────────────────┼─────────────────────────┼─────────────────────┤
 │  NODE D (SS.007+008)    │  NODE E (SS.009+010)    │  NODE F (Display)   │
-│  ┌─────────────────┐   │  ┌─────────────────────┐│  ┌─────────────────┐  │
-│  │ PENYALURAN      │   │  │ KEUANGAN &          ││  │ DASHBOARD       │  │
-│  │ Agent           │   │  │ PELAPORAN           ││  │ (VNC/Browser)   │  │
-│  │ • Perencanaan   │   │  │ Agent               ││  │ • Grafana view  │  │
-│  │   penyaluran    │   │  │ • Analisis kinerja  ││  │ • Real-time     │  │
-│  │ • Distribusi    │   │  │   keuangan (M4)     ││  │   monitoring    │  │
-│  │   manfaat       │   │  │ • Laporan otomatis  ││  │ • Alert display │  │
-│  │ • Monitoring    │   │  │ • Dashboard         ││  └─────────────────┘  │
-│  │   penerima      │   │  │ • Audit trail       ││                       │
-│  └─────────────────┘   │  └─────────────────────┘│                       │
+│  ┌─────────────────┐    │  ┌─────────────────────┐│  ┌─────────────────┐│
+│  │ PENYALURAN      │    │  │ KEUANGAN &          ││  │ DASHBOARD       ││
+│  │ Agent           │    │  │ PELAPORAN           ││  │ (Kiosk/Browser) ││
+│  │ • Perencanaan   │    │  │ Agent (Level 9)     ││  │ • Grafana view  ││
+│  │   penyaluran    │    │  │ • Analisis kinerja  ││  │ • Portal LSP BWI││
+│  │ • Distribusi    │    │  │   keuangan (M4)     ││  │ • Alert display ││
+│  │   manfaat       │    │  │ • Laporan PSAK 412  ││  └─────────────────┘│
+│  │ • Monitoring    │    │  │ • 9Router gateway   ││                     │
+│  │   penerima      │    │  │ • Audit trail       ││                     │
+│  └─────────────────┘    │  └─────────────────────┘│                     │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
+
+See [docs/architecture.md](docs/architecture.md) for full network diagrams, port mappings, database isolation, and LLM failover hierarchy.
 
 ---
 
@@ -60,14 +61,14 @@
 
 ## 🖥️ Node Specifications & Assignment
 
-| Node | Hardware | CPU | RAM | GPU | Storage | OS | Tailscale IP | LSP BWI Role |
-|------|----------|-----|-----|-----|---------|-----|--------------|--------------|
-| **A** | GMKtec NucBox K8 Plus | Ryzen 7 8845HS (8C/16T) | 12 GB | Radeon 780M | NVMe 1 TB | Linux | `100.101.211.85` | **SS.001+002** — Pengelolaan & Pengembangan |
-| **B** | ASUS ROG Strix GL504GM | i7-8750H (6C/12T) | 16 GB | GTX 1060 Mobile | SSD 98 GB | Ubuntu | `100.71.78.45` | **SS.003+004** — Penerimaan Wakaf |
-| **C** | MSI Bravo 15 A4DDR | Ryzen 7 4800H (8C/16T) | 8 GB | RX 5500M | SSD 500 GB | Ubuntu | `100.65.222.9` | **SS.005+006** — Penjagaan Aset |
-| **D** | ZenBook 14 UX433FA | i7-8565U (4C/8T) | 16 GB | UHD 620 | NVMe 512 GB | Ubuntu | `100.123.94.89` | **SS.007+008** — Penyaluran Manfaat |
-| **E** | MacBook Pro M4 | Apple M4 (ARM64) | 16 GB | M4 GPU | SSD 1.8 TB | macOS 26.4.1 | `100.92.25.94` | **SS.009+010** — Keuangan & Pelaporan |
-| **F** | MINIBOOK-RIDLO | Celeron J4125 (4C/4T) | 12 GB | Intel UHD | SSD 75 GB | Windows 11 | `100.113.208.94` | **Dashboard Display** |
+| Node | Hardware | CPU | RAM | GPU | Storage | OS | MagicDNS | Tailscale IP | LSP BWI Role |
+|------|----------|-----|-----|-----|---------|----|----------|--------------|--------------|
+| **A** | GMKtec NucBox K8 Plus | Ryzen 7 8845HS (8C/16T) | 12 GB | Radeon 780M | NVMe 1 TB | Linux | `gmktec` | `100.101.211.85` | **SS.001+002** — Pengelolaan & Pengembangan |
+| **B** | ASUS ROG Strix GL504GM | i7-8750H (6C/12T) | 16 GB | GTX 1060 Mobile | SSD 98 GB | Ubuntu | `rog` | `100.71.78.45` | **SS.003+004** — Penerimaan Wakaf |
+| **C** | MSI Bravo 15 A4DDR | Ryzen 7 4800H (8C/16T) | 8 GB | RX 5500M | SSD 500 GB | Ubuntu | `msi` | `100.65.222.9` | **SS.005+006** — Penjagaan Aset |
+| **D** | ZenBook 14 UX433FA | i7-8565U (4C/8T) | 16 GB | UHD 620 | NVMe 512 GB | Linux (Omarchy) | `zenbook` | `100.115.177.88` | **SS.007+008** — Penyaluran Manfaat |
+| **E** | MacBook Pro M4 | Apple M4 (ARM64) | 16 GB | M4 GPU | SSD 1.8 TB | macOS | `macbook-pro` | `100.86.164.2` | **SS.009+010** — Keuangan & Pelaporan |
+| **F** | Chuwi MiniBook | Celeron J4125 (4C/4T) | 12 GB | Intel UHD | SSD 75 GB | Linux (Fedora) | `chuwi` | `100.109.244.60` | **Dashboard Display** |
 
 ### Cluster Totals
 - **CPU:** 38 Cores / 52 Threads
@@ -83,10 +84,10 @@
 **Hardware:** GMKtec NucBox K8 Plus (Ryzen 7 8845HS, 12GB RAM, 1TB NVMe, dual 2.5G LAN)
 
 **Services:**
-- **Odoo ERP** — Core wakaf management system
-- **N8N** — Workflow automation untuk pengelolaan aset
-- **PostgreSQL** — Database utama
-- **Grafana + Prometheus** — Monitoring cluster
+- **Odoo ERP** — Core wakaf management system (`waqf_erp`)
+- **n8n** — Workflow automation untuk SS.001–SS.010 (database terpisah `n8n`)
+- **PostgreSQL 16** — Primary database (multi-DB isolation)
+- **Grafana + Prometheus + Loki** — Monitoring & log aggregation cluster
 
 **Agent Functions:**
 - SS.001: Perencanaan investasi, analisis ROI, portfolio optimization
@@ -98,14 +99,15 @@
 **Hardware:** ASUS ROG Strix (i7-8750H, 16GB RAM, GTX 1060, SSD 98GB)
 
 **Services:**
-- **Hermes Agent** — Penerimaan & verifikasi workflow
-- **Ollama (light)** — Local LLM untuk verifikasi dokumen
+- **Hermes Agent** — Penerimaan & verifikasi workflow (`hermes-penerimaan`)
+- **Ollama (light)** — Local LLM untuk verifikasi dokumen (`qwen2.5:7b`, `phi4-mini`)
+- **Promtail + Node Exporter** — Log shipping ke Node A Loki & disk monitoring
 
 **Agent Functions:**
 - SS.003: Perencanaan penerimaan, screening wakif, due diligence
-- SS.004: Verifikasi harta wakaf, registrasi database, legal compliance
+- SS.004: Verifikasi harta wakaf, registrasi database, legal compliance (AIW/APAIW)
 
-**Note:** Storage 98GB tipis — log ship ke Node A, Docker prune rutin.
+**Note:** Storage 98GB tipis — log ship ke Node A Loki, Docker prune mingguan otomatis via `setup-node.sh`.
 
 ---
 
@@ -113,14 +115,14 @@
 **Hardware:** MSI Bravo 15 (Ryzen 7 4800H, 8GB RAM, RX 5500M, SSD 500GB)
 
 **Services:**
-- **Hermes Agent (lightweight)** — Monitoring & security
-- **Surveillance tools** — Camera integration, IoT sensors
+- **Hermes Agent (lightweight)** — Monitoring & security (`mem_limit: 4g`, text-only, delegasi LLM ke Node E 9Router)
+- **Eclipse Mosquitto MQTT** — Surveillance & IoT telemetry broker (`:1883`, WS `:9001`)
 
 **Agent Functions:**
-- SS.005: Perencanaan keamanan, risk assessment, insurance planning
+- SS.005: Perencanaan keamanan, risk assessment, *takaful*/insurance planning
 - SS.006: Real-time monitoring, maintenance alerts, compliance audit
 
-**Note:** RAM 8GB — lightweight mode, text-only agents, no embeddings.
+**Note:** RAM 8GB — lightweight mode, text-only agents, no embeddings, no local Ollama.
 
 ---
 
@@ -128,11 +130,11 @@
 **Hardware:** ZenBook 14 (i7-8565U, 16GB RAM, NVMe 512GB)
 
 **Services:**
-- **Hermes Agent** — Distribusi & beneficiary management
-- **Ollama (secondary)** — Light models: phi4, qwen2.5
+- **Hermes Agent** — Distribusi & *mauquf 'alaih* management (`hermes-penyaluran`)
+- **Ollama (secondary)** — Light models: `phi4`, `qwen2.5:7b` (`OLLAMA_NUM_PARALLEL=1`)
 
 **Agent Functions:**
-- SS.007: Perencanaan penyaluran, beneficiary screening, impact assessment
+- SS.007: Perencanaan penyaluran, beneficiary screening, impact assessment, batas hak nazhir ≤10%
 - SS.008: Distribusi manfaat, monitoring penerima, feedback collection
 
 ---
@@ -141,26 +143,26 @@
 **Hardware:** MacBook Pro M4 (Apple M4, 16GB RAM, 1.8TB SSD)
 
 **Services:**
-- **Ollama (primary)** — Main LLM inference server
-- **9Router** — Routing layer
-- **Analytics engine** — Financial analysis & report generation
+- **Ollama (primary, native macOS)** — Main LLM inference server (`qwen2.5:14b`, `llama3.1:8b` via Metal)
+- **9Router** — OpenAI-compatible routing & failover gateway (`:20128`)
+- **Hermes Agent (Level 9)** — Financial analysis & PSAK 412/112 report generation (`hermes-keuangan`)
 
 **Agent Functions:**
-- SS.009: Analisis kinerja keuangan (M4 Neural Engine), real-time dashboard
-- SS.010: Generasi laporan otomatis, audit trail, compliance reporting
+- SS.009: Analisis kinerja keuangan (M4 Neural Engine), real-time KPI dashboard
+- SS.010: Generasi laporan keuangan PSAK 412/112 otomatis, audit trail, compliance reporting
 
-**Note:** M4 Neural Engine optimal untuk analitik & report generation.
+**Note:** M4 Unified Memory optimal untuk analitik & report generation; sekaligus target replikasi backup Node A.
 
 ---
 
 ### Node F — Dashboard Display
-**Hardware:** MINIBOOK-RIDLO (Celeron J4125, 12GB RAM, Windows 11)
+**Hardware:** Chuwi MiniBook (`chuwi`, Celeron J4125, 12GB RAM, Linux Fedora / Windows 11)
 
 **Services:**
-- **Browser/VNC** — Grafana dashboard viewer
-- **Tailscale** — Secure access
+- **Operations Portal & Grafana Kiosk** (`node-f/dashboard/index.html` & `launch-kiosk.sh`)
+- **Tailscale** — Secure access via MagicDNS
 
-**Note:** Celeron lemah — hanya display, semua compute di Node A/E.
+**Note:** Celeron lemah — hanya display, semua compute dijalankan di Node A–E.
 
 ---
 
@@ -168,12 +170,14 @@
 
 | If Node Fails | Failover To | Impact |
 |---------------|-------------|--------|
-| A (SS.001+002) | E (MacBook M4) | Odoo + DB migrate, performa turun |
-| B (SS.003+004) | D (ZenBook) | Verifikasi pindah, ollama light jalan |
-| C (SS.005+006) | A (NucBox) | Monitoring merge ke Node A |
-| D (SS.007+008) | B (ROG) | Penyaluran pindah, RAM 16GB cukup |
-| E (SS.009+010) | D (ZenBook) | Analitik pindah, ollama secondary jadi primary |
-| F (Display) | Any node (VNC remote) | Dashboard accessible dari mana saja |
+| A (SS.001+002) | E (`macbook-pro`) | Odoo + DB migrate dari backup 6-jam, performa turun |
+| B (SS.003+004) | D (`zenbook`) | Verifikasi pindah via `NODE_B_HOST=zenbook` |
+| C (SS.005+006) | A (`gmktec`) | MQTT & monitoring pindah ke Node A |
+| D (SS.007+008) | B (`rog`) | Penyaluran pindah via `NODE_D_HOST=rog` |
+| E (SS.009+010) | D (`zenbook`) | Inference pindah ke Ollama secondary |
+| F (Display) | Any node (Browser/VNC) | Portal & Grafana accessible dari mana saja |
+
+Lihat prosedur lengkap langkah demi langkah di [docs/failover.md](docs/failover.md).
 
 ---
 
@@ -181,107 +185,147 @@
 
 | Node | Issue | Mitigation |
 |------|-------|------------|
-| A | Single point of failure untuk DB | Backup PostgreSQL ke Node E tiap 6 jam |
-| B | Storage 98GB tipis | Docker prune weekly, log ship ke Node A, NFS mount |
-| C | RAM 8GB terbatas | Lightweight agents, text-only, no embeddings, no Ollama |
-| D | CPU U-series low-power | Jangan run heavy LLM, light models only |
-| E | macOS = Docker beda | Use OrbStack/Docker Desktop, bind mount beda path |
-| F | Windows 11 + Celeron lemah | Reinstall Ubuntu atau WSL2, cuma display |
+| A | Single point of failure untuk DB | Backup PostgreSQL (`waqf_erp` + `n8n`) & filestore ke Node E tiap 6 jam (`scripts/backup.sh`) |
+| B | Storage 98GB tipis | Docker prune weekly otomatis (`setup-node.sh`), log ship via Promtail ke Loki, cek ruang disk di `pull-models.sh` |
+| C | RAM 8GB terbatas | Lightweight agents (`mem_limit: 4g`), text-only, no embeddings, no Ollama lokal |
+| D | CPU U-series low-power | Single-concurrency light models (`OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=1`) |
+| E | macOS = Docker beda | Gunakan OrbStack/Docker Desktop + native macOS Ollama (`OLLAMA_HOST=0.0.0.0:11434`) via `host.docker.internal` |
+| F | Celeron J4125 lemah | Kiosk browser ringan (`node-f/dashboard/index.html`) tanpa container lokal |
+
+Lihat panduan solusi lengkap di [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Tailscale installed & authenticated di semua node
-- SSH key-based auth configured
-- Docker + Docker Compose di Linux nodes (A, B, C, D)
+- Tailscale installed & authenticated di semua node dengan MagicDNS aktif
+- SSH key-based auth configured antar node (`WAQF_SSH_USER`)
+- Docker + Docker Compose v2 di Linux nodes (A, B, C, D) dan OrbStack/Docker Desktop di macOS (Node E)
 
-### Setup Per Node
-
+### 1. Siapkan Environment
 ```bash
-# Node A (Linux/NucBox)
-sudo apt update && sudo apt install docker.io docker-compose tailscale
-sudo tailscale up
-docker-compose -f docker-compose/node-a.yml up -d
+cp shared/env.example .env
+chmod 600 .env
+# Edit .env dan ganti seluruh nilai CHANGE_ME_*
+```
 
-# Node B (Ubuntu/ROG)
-sudo apt update && sudo apt install docker.io docker-compose tailscale
-sudo tailscale up
-docker-compose -f docker-compose/node-b.yml up -d
+### 2. Setup & Jalankan Per Node
+```bash
+# Node A (Linux / gmktec — SS.001+002)
+./scripts/setup-node.sh node-a
+docker compose -f node-a/docker-compose.yml up -d
 
-# Node C (Ubuntu/MSI)
-sudo apt update && sudo apt install docker.io docker-compose tailscale
-sudo tailscale up
-docker-compose -f docker-compose/node-c.yml up -d
+# Node B (Ubuntu / rog — SS.003+004)
+./scripts/setup-node.sh node-b
+docker compose -f node-b/docker-compose.yml up -d --build
+./node-b/ollama/pull-models.sh
 
-# Node D (Ubuntu/ZenBook)
-sudo apt update && sudo apt install docker.io docker-compose tailscale
-sudo tailscale up
-docker-compose -f docker-compose/node-d.yml up -d
+# Node C (Ubuntu / msi — SS.005+006)
+./scripts/setup-node.sh node-c
+docker compose -f node-c/docker-compose.yml up -d --build
 
-# Node E (macOS/MacBook)
-brew install orbstack tailscale ollama
-ollama serve
-# Hermes agent run via native macOS
+# Node D (Linux / zenbook — SS.007+008)
+./scripts/setup-node.sh node-d
+docker compose -f node-d/docker-compose.yml up -d --build
+./node-d/ollama/pull-models.sh
 
-# Node F (Windows/MINIBOOK)
-# Install WSL2 + Ubuntu, atau reinstall ke Ubuntu native
-# Cuma browser + VNC viewer
+# Node E (macOS / macbook-pro — SS.009+010)
+OLLAMA_HOST=0.0.0.0:11434 ollama serve &
+./node-e/ollama/pull-models.sh
+docker compose -f node-e/docker-compose.yml up -d --build
+
+# Node F (Linux / chuwi — Dashboard Display)
+./node-f/dashboard/launch-kiosk.sh
+```
+
+### 3. Verifikasi Cluster & Skema LSP BWI
+```bash
+./scripts/lsp-bwi-sync.sh --check
+./scripts/health-check.sh --services
 ```
 
 ### Access Services
 
-| Service | URL | Node | LSP BWI |
-|---------|-----|------|---------|
-| Odoo ERP | `http://100.101.211.85:8069` | A | SS.001+002 |
-| N8N | `http://100.101.211.85:5678` | A | SS.001+002 |
-| Grafana | `http://100.101.211.85:3000` | A | Monitoring |
-| Prometheus | `http://100.101.211.85:9090` | A | Monitoring |
-| Ollama Primary | `http://100.92.25.94:11434` | E | SS.009+010 |
-| Ollama Secondary | `http://100.123.94.89:11434` | D | SS.007+008 |
-| Ollama Light | `http://100.71.78.45:11434` | B | SS.003+004 |
+| Service | URL (MagicDNS Default) | Node | LSP BWI |
+|---------|------------------------|------|---------|
+| Odoo ERP | `http://gmktec:8069` | A | SS.001+002 |
+| n8n | `http://gmktec:5678` | A | SS.001–SS.010 |
+| Grafana | `http://gmktec:3000` | A | Monitoring |
+| Prometheus | `http://gmktec:9090` | A | Monitoring |
+| Loki | `http://gmktec:3100/ready` | A | Log Aggregation |
+| 9Router | `http://macbook-pro:20128` | E | LLM Gateway |
+| Ollama Primary | `http://macbook-pro:11434` | E | SS.009+010 |
+| Ollama Secondary | `http://zenbook:11434` | D | SS.007+008 |
+| Ollama Light | `http://rog:11434` | B | SS.003+004 |
+| Mosquitto MQTT | `mqtt://msi:1883` | C | SS.005+006 |
 
 ---
 
 ## 📁 Repo Structure
 
 ```
-waqf-agentic-queue-framework/
-├── README.md                          # This file
+waqf-agentic-workflow/
+├── .gitignore
+├── LICENSE
+├── README.md                                  # This file
+├── .github/
+│   └── workflows/
+│       ├── validate.yml                       # Compose, YAML, JSON, bash, LSP BWI checks
+│       ├── health-check.yml                   # Scheduled Tailscale cluster health check
+│       ├── deploy-node-a.yml                  # Auto-deploy Node A
+│       ├── deploy-node-b.yml                  # Auto-deploy Node B
+│       ├── deploy-node-c.yml                  # Auto-deploy Node C
+│       ├── deploy-node-d.yml                  # Auto-deploy Node D
+│       └── release.yml                        # Tag release & changelog
 ├── docs/
-│   ├── architecture.md                # Detailed architecture
-│   ├── lsp-bwi-schemes.md            # LSP BWI scheme breakdown
-│   ├── failover.md                    # Failover procedures
-│   └── troubleshooting.md             # Common issues
-├── node-a/                            # SS.001+002 — Pengelolaan
+│   ├── architecture.md                        # Topology, port matrix, LLM & DB isolation
+│   ├── lsp-bwi-schemes.md                     # LSP BWI scheme breakdown (SS.001–SS.010)
+│   ├── failover.md                            # Failover & failback runbooks (A–F)
+│   └── troubleshooting.md                     # Operational fixes & mitigations
+├── node-a/                                    # SS.001+002 — Pengelolaan & Pengembangan
 │   ├── docker-compose.yml
+│   ├── postgres/init-databases.sh             # Separate waqf_erp & n8n databases
 │   ├── odoo/
+│   │   ├── config/odoo.conf
+│   │   └── addons/
 │   ├── n8n/
+│   │   ├── README.md
+│   │   └── workflows/                         # Importable n8n JSON templates
 │   └── monitoring/
-├── node-b/                            # SS.003+004 — Penerimaan
+│       ├── prometheus.yml
+│       ├── loki-config.yml
+│       └── grafana/
+├── node-b/                                    # SS.003+004 — Penerimaan Wakaf
 │   ├── docker-compose.yml
-│   └── hermes/
-├── node-c/                            # SS.005+006 — Penjagaan
+│   ├── hermes/config/                         # config.yaml, SOUL.md, skills/
+│   ├── ollama/pull-models.sh
+│   └── promtail/config.yml
+├── node-c/                                    # SS.005+006 — Penjagaan Aset
 │   ├── docker-compose.yml
-│   └── hermes/
-├── node-d/                            # SS.007+008 — Penyaluran
+│   ├── hermes/config/                         # Lightweight text-only config & skills/
+│   └── mosquitto/config/mosquitto.conf
+├── node-d/                                    # SS.007+008 — Penyaluran Manfaat
 │   ├── docker-compose.yml
-│   ├── hermes/
-│   └── ollama/
-├── node-e/                            # SS.009+010 — Keuangan
-│   ├── ollama/
-│   └── 9router/
-├── node-f/                            # Dashboard Display
-│   └── dashboard/
+│   ├── hermes/config/                         # config.yaml, SOUL.md, skills/
+│   └── ollama/pull-models.sh
+├── node-e/                                    # SS.009+010 — Keuangan & Pelaporan
+│   ├── docker-compose.yml
+│   ├── 9router/                               # routes.example.json & README.md
+│   ├── hermes/config/                         # Level 9 PSAK 412 config & skills/
+│   └── ollama/                                # pull-models.sh & macOS Metal README
+├── node-f/                                    # Dashboard Display (Chuwi MiniBook)
+│   ├── README.md
+│   └── dashboard/                             # index.html & launch-kiosk.sh
 ├── scripts/
-│   ├── setup-node.sh                  # Setup script Linux nodes
-│   ├── health-check.sh                # Cluster health check
-│   ├── backup.sh                      # Backup script
-│   └── lsp-bwi-sync.sh               # Sync dengan skema LSP BWI
+│   ├── setup-node.sh                          # Bootstrap script per node
+│   ├── health-check.sh                        # Cluster & service health monitor
+│   ├── backup.sh                              # 6h PostgreSQL + filestore backup to Node E
+│   └── lsp-bwi-sync.sh                        # SS.001–SS.010 artifact verification
 └── shared/
-    ├── nginx/                         # Reverse proxy configs
-    └── env.example                    # Environment template
+    ├── env.example                            # Environment template (MagicDNS defaults)
+    ├── hermes/                                # Shared Hermes Dockerfile & entrypoint
+    └── nginx/waqf.conf                        # Reverse proxy template
 ```
 
 ---
@@ -291,13 +335,13 @@ waqf-agentic-queue-framework/
 | Layer | Technology |
 |-------|------------|
 | AI/LLM | Ollama, OpenRouter |
-| Orchestration | Hermes Agent, 9Router |
-| ERP | Odoo |
-| Automation | N8N |
-| Database | PostgreSQL |
-| Monitoring | Grafana, Prometheus |
-| Networking | Tailscale |
-| Deployment | Docker Compose |
+| Orchestration | Hermes Agent, 9Router, n8n |
+| ERP & Accounting | Odoo 17 (PSAK 412 / 112 ready) |
+| IoT & Surveillance | Eclipse Mosquitto MQTT |
+| Database | PostgreSQL 16 |
+| Monitoring & Logs | Grafana, Prometheus, Loki, Promtail, Node Exporter |
+| Networking | Tailscale Mesh + MagicDNS |
+| Deployment | Docker Compose v2 & GitHub Actions |
 
 ---
 

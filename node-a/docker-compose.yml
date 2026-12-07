@@ -1,10 +1,8 @@
-version: '3.8'
-
 # Node A — SS.001 + SS.002 — Pengelolaan & Pengembangan
 # GMKtec NucBox K8 Plus (Ryzen 7 8845HS, 12GB RAM, 1TB NVMe, dual 2.5G LAN)
 
 services:
-  # PostgreSQL Database (Primary)
+  # PostgreSQL Database (Primary — isolated DBs for Odoo & n8n)
   postgres:
     image: postgres:16-alpine
     container_name: waqf-postgres
@@ -13,14 +11,16 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-waqf}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-waqf123}
       POSTGRES_DB: ${POSTGRES_DB:-waqf_erp}
+      N8N_DB: ${N8N_DB:-n8n}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
     ports:
       - "5432:5432"
     networks:
       - waqf-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-waqf}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-waqf} -d ${POSTGRES_DB:-waqf_erp}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -40,14 +40,25 @@ services:
       PASSWORD: ${POSTGRES_PASSWORD:-waqf123}
     volumes:
       - odoo_data:/var/lib/odoo
-      - ./odoo/config:/etc/odoo
+      - ./odoo/config/odoo.conf:/etc/odoo/odoo.conf:ro
       - ./odoo/addons:/mnt/extra-addons
     ports:
       - "8069:8069"
+      - "8072:8072"
     networks:
       - waqf-network
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8069/web/database/selector', timeout=5)\" || exit 1"
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
 
-  # N8N — Workflow Automation for SS.001 + SS.002
+  # n8n — Workflow Automation for SS.001–SS.010 orchestration
   n8n:
     image: n8nio/n8n:latest
     container_name: waqf-n8n
@@ -59,18 +70,54 @@ services:
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: postgres
       DB_POSTGRESDB_PORT: 5432
-      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:-waqf_erp}
+      DB_POSTGRESDB_DATABASE: ${N8N_DB:-n8n}
       DB_POSTGRESDB_USER: ${POSTGRES_USER:-waqf}
       DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:-waqf123}
-      N8N_BASIC_AUTH_ACTIVE: "true"
-      N8N_BASIC_AUTH_USER: ${N8N_USER:-admin}
-      N8N_BASIC_AUTH_PASSWORD: ${N8N_PASSWORD:-admin123}
+      N8N_HOST: ${N8N_HOST:-gmktec}
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-http}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-waqf-dev-change-me-32chars-key00}
+      GENERIC_TIMEZONE: ${TZ:-Asia/Jakarta}
+      TZ: ${TZ:-Asia/Jakarta}
+      NODE_A_HOST: ${NODE_A_HOST:-gmktec}
+      NODE_B_HOST: ${NODE_B_HOST:-rog}
+      NODE_C_HOST: ${NODE_C_HOST:-msi}
+      NODE_D_HOST: ${NODE_D_HOST:-zenbook}
+      NODE_E_HOST: ${NODE_E_HOST:-macbook-pro}
+      ROUTER_API_KEY: ${ROUTER_API_KEY:-ollama-local}
     volumes:
       - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/home/node/workflows:ro
     ports:
       - "5678:5678"
     networks:
       - waqf-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5678/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Loki Log Aggregation (receives logs from Node B Promtail & cluster)
+  loki:
+    image: grafana/loki:3.1.1
+    container_name: waqf-loki
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - ./monitoring/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    ports:
+      - "${LOKI_PORT:-3100}:3100"
+    networks:
+      - waqf-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3100/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   # Prometheus Monitoring
   prometheus:
@@ -78,37 +125,54 @@ services:
     container_name: waqf-prometheus
     restart: unless-stopped
     volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     ports:
       - "9090:9090"
     networks:
       - waqf-network
     command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.enable-lifecycle'
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
+      - "--web.enable-lifecycle"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9090/-/healthy || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
-  # Grafana Dashboard
+  # Grafana Dashboard (displayed on Node F)
   grafana:
     image: grafana/grafana:latest
     container_name: waqf-grafana
     restart: unless-stopped
     depends_on:
-      - prometheus
+      prometheus:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin123}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
-      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
     ports:
       - "3000:3000"
     networks:
       - waqf-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
-  # Node Exporter
+  # Node Exporter (host metrics for Node A)
   node-exporter:
     image: prom/node-exporter:latest
     container_name: waqf-node-exporter
@@ -117,17 +181,21 @@ services:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
-    command:
-      - '--path.procfs=/host/proc'
-      - '--path.rootfs=/rootfs'
-      - '--path.sysfs=/host/sys'
+    ports:
+      - "9100:9100"
     networks:
       - waqf-network
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.rootfs=/rootfs"
+      - "--path.sysfs=/host/sys"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
 
 volumes:
   postgres_data:
   odoo_data:
   n8n_data:
+  loki_data:
   prometheus_data:
   grafana_data:
 

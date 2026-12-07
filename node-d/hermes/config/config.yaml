@@ -1,0 +1,27 @@
+# Hermes Agent Configuration — Node D (Penyaluran Manfaat: SS.007 + SS.008)
+# Runs against secondary Ollama on ZenBook 14 (light models only: phi4, qwen2.5:7b).
+
+model:
+  provider: openai
+  default: phi4
+
+fallback_providers:
+  - provider: openai
+    model: qwen2.5:7b
+
+terminal:
+  backend: local
+  enabled: false
+
+memory:
+  embeddings: true
+  max_context_messages: 20
+
+waqf:
+  node: node-d
+  domain: penyaluran
+  schemes:
+    - SS.007
+    - SS.008
+  max_nazhir_share_pct: 10
+  odoo_upstream: http://gmktec:8069

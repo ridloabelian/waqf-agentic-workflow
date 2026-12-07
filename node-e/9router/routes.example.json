@@ -1,0 +1,54 @@
+{
+  "router": {
+    "name": "waqf-9router",
+    "listen_port": 20128,
+    "openai_base_url": "http://macbook-pro:20128/v1",
+    "strategy": "priority-failover"
+  },
+  "upstreams": [
+    {
+      "priority": 1,
+      "id": "ollama-node-e-m4",
+      "type": "openai-compatible",
+      "base_url": "http://host.docker.internal:11434/v1",
+      "api_key": "ollama-local",
+      "models": ["qwen2.5:14b", "llama3.1:8b"],
+      "notes": "Primary Apple M4 Metal native Ollama on Node E (SS.009+010)"
+    },
+    {
+      "priority": 2,
+      "id": "ollama-node-d-zenbook",
+      "type": "openai-compatible",
+      "base_url": "http://zenbook:11434/v1",
+      "api_key": "ollama-local",
+      "models": ["phi4", "qwen2.5:7b"],
+      "notes": "Secondary Ollama over Tailscale on Node D (SS.007+008)"
+    },
+    {
+      "priority": 3,
+      "id": "ollama-node-b-rog",
+      "type": "openai-compatible",
+      "base_url": "http://rog:11434/v1",
+      "api_key": "ollama-local",
+      "models": ["qwen2.5:7b", "phi4-mini"],
+      "notes": "Light Ollama over Tailscale on Node B (SS.003+004)"
+    },
+    {
+      "priority": 4,
+      "id": "openrouter-fallback",
+      "type": "openai-compatible",
+      "base_url": "https://openrouter.ai/api/v1",
+      "api_key_env": "OPENROUTER_API_KEY",
+      "models": ["qwen/qwen-2.5-72b-instruct", "anthropic/claude-3.5-sonnet"],
+      "optional": true,
+      "notes": "Optional cloud fallback when local cluster nodes are unavailable"
+    }
+  ],
+  "scheme_routing": {
+    "SS.001+002": "ollama-node-e-m4",
+    "SS.003+004": "ollama-node-b-rog",
+    "SS.005+006": "ollama-node-e-m4",
+    "SS.007+008": "ollama-node-d-zenbook",
+    "SS.009+010": "ollama-node-e-m4"
+  }
+}

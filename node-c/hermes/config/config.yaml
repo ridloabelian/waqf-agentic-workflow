@@ -1,0 +1,31 @@
+# Hermes Agent Configuration — Node C (Penjagaan Aset: SS.005 + SS.006)
+# Lightweight text-only mode for 8GB RAM host; delegates inference to Node E 9Router.
+
+model:
+  provider: openai
+  default: qwen2.5:7b
+
+fallback_providers:
+  - provider: openai
+    model: phi4
+
+terminal:
+  backend: local
+  enabled: false
+
+memory:
+  embeddings: false
+  text_only: true
+  max_context_messages: 12
+
+waqf:
+  node: node-c
+  domain: penjagaan
+  schemes:
+    - SS.005
+    - SS.006
+  ram_budget_gb: 8
+  mqtt:
+    host: mqtt-broker
+    port: 1883
+    topic_prefix: waqf/assets
