@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .agents import create_agent
-from .pipeline import WaqfPipelineOrchestrator
+from .anchor_export import export_governance_anchor_bundle, verify_governance_anchor_bundle
+from .pipeline import AuditChain, WaqfPipelineOrchestrator
 from .policy_pep import RuntimePolicyEngine
 from .schemes import export_manifest_dict, get_scheme
 from .server import serve_forever
@@ -86,6 +87,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_exp = sub.add_parser("export-lsp-bwi", help="Export LSP BWI scheme and node manifest JSON.")
     p_exp.add_argument("--out", help="Write manifest JSON to file path instead of stdout.")
 
+    p_anc = sub.add_parser(
+        "export-anchor-bundle",
+        help="Export a waqf-governance-anchor-v1 cryptographic Merkle bundle.",
+    )
+    p_anc.add_argument(
+        "--run-demo",
+        action="store_true",
+        help="Run the built-in compliant pipeline before exporting the governance anchor bundle.",
+    )
+    p_anc.add_argument("--input", help="Path to JSON payload file for pipeline run before export.")
+    p_anc.add_argument("--node-id", default="node-a", help="Node identifier recorded in bundle.")
+    p_anc.add_argument("--bundle-id", default=None, help="Optional explicit bundle_id override.")
+    p_anc.add_argument("--output", "--out", dest="output", help="Write bundle JSON to file path instead of stdout.")
+
+    p_ver = sub.add_parser(
+        "verify-anchor-bundle",
+        help="Verify a waqf-governance-anchor-v1 cryptographic Merkle bundle JSON file.",
+    )
+    p_ver.add_argument("--input", help="Path to exported bundle JSON file (reads stdin if omitted).")
+
     return parser
 
 
@@ -151,5 +172,34 @@ def main(argv: Optional[List[str]] = None) -> int:
         else:
             print(serialized)
         return 0
+
+    if args.command == "export-anchor-bundle":
+        audit_chain = AuditChain()
+        policy_engine = RuntimePolicyEngine()
+        orchestrator = WaqfPipelineOrchestrator(audit_chain=audit_chain, policy_engine=policy_engine)
+        if args.run_demo or args.input or not args.output:
+            payload = _load_json_input(args.input, use_sample=True)
+            orchestrator.run_pipeline(payload)
+        bundle = export_governance_anchor_bundle(
+            audit_chain=audit_chain,
+            policy_snapshot=policy_engine.current_snapshot(),
+            node_id=args.node_id,
+            bundle_id=args.bundle_id,
+        )
+        serialized = json.dumps(bundle, indent=2, ensure_ascii=False) + "\n"
+        if args.output:
+            out_path = Path(args.output)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(serialized, encoding="utf-8")
+            print(f"Exported waqf-governance-anchor-v1 bundle to {out_path}")
+        else:
+            print(serialized, end="")
+        return 0
+
+    if args.command == "verify-anchor-bundle":
+        bundle_data = _load_json_input(args.input, use_sample=False)
+        res = verify_governance_anchor_bundle(bundle_data)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if res.get("valid") else 2
 
     return 1

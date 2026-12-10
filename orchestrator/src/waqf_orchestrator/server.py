@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional, Tuple
 from urllib.parse import urlparse
 
 from .agents import AGENT_CLASSES, create_agent
+from .anchor_export import export_governance_anchor_bundle, verify_governance_anchor_bundle
 from .pipeline import AuditChain, WaqfPipelineOrchestrator
 from .policy_pep import RuntimePolicyEngine
 from .providers import LLMProvider, OdooClient, build_llm_provider, build_odoo_client
@@ -138,6 +139,15 @@ def _make_handler(state: ServerState) -> type[BaseHTTPRequestHandler]:
                 self._send_json(HTTPStatus.OK, {"nodes": manifest["nodes"], "failover_map": manifest["failover_map"]})
                 return
 
+            if path == "/api/v1/audit/anchor-bundle":
+                bundle = export_governance_anchor_bundle(
+                    audit_chain=state.audit,
+                    policy_snapshot=state.policy_engine.current_snapshot(),
+                    node_id=state.node_id,
+                )
+                self._send_json(HTTPStatus.OK, bundle)
+                return
+
             if path == "/api/v1/audit":
                 self._send_json(
                     HTTPStatus.OK,
@@ -183,6 +193,16 @@ def _make_handler(state: ServerState) -> type[BaseHTTPRequestHandler]:
                     self._send_json(HTTPStatus.OK, res.to_dict())
                 except ValueError as exc:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+
+            if path == "/api/v1/audit/verify-bundle":
+                bundle_obj = (
+                    body["bundle"]
+                    if isinstance(body.get("bundle"), dict) and "contract" not in body
+                    else body
+                )
+                verification = verify_governance_anchor_bundle(bundle_obj)
+                self._send_json(HTTPStatus.OK, verification)
                 return
 
             if path == "/api/v1/policy/update":
