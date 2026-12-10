@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from .agents import create_agent
 from .pipeline import WaqfPipelineOrchestrator
+from .policy_pep import RuntimePolicyEngine
 from .schemes import export_manifest_dict, get_scheme
 from .server import serve_forever
 from .sharia_guard import ShariaGuard
@@ -50,6 +51,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Simulate offline node(s) to verify failover routing (repeatable).",
     )
     p_pipe.add_argument("--provider", default="mock", choices=["mock", "auto"])
+    p_pipe.add_argument(
+        "--freeze-stage",
+        action="append",
+        default=[],
+        help="Dynamically freeze stage(s) via NAEOS PEP before pipeline execution.",
+    )
+    p_pipe.add_argument(
+        "--max-nazhir-ratio",
+        type=float,
+        default=None,
+        help="Override maximum nazhir share ratio in NAEOS PEP (default 0.10).",
+    )
+
+    p_exp7 = sub.add_parser(
+        "run-naeos-experiment",
+        help="Execute the deterministic 7-day NAEOS mid-flight policy flip & stale-grant proof.",
+    )
+    p_exp7.add_argument("--flip-before-stage", default="penyaluran")
+    p_exp7.add_argument("--input", help="Path to optional JSON payload file.")
 
     p_scheme = sub.add_parser("run-scheme", help="Execute agent mapped to a specific LSP BWI scheme.")
     p_scheme.add_argument("scheme_code", help="Scheme code (SS.001 through SS.010).")
@@ -80,10 +100,25 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.command == "run-pipeline":
         os.environ["LLM_PROVIDER"] = args.provider
         payload = _load_json_input(args.input, use_sample=args.sample)
-        orchestrator = WaqfPipelineOrchestrator()
+        engine = RuntimePolicyEngine()
+        if args.freeze_stage or args.max_nazhir_ratio is not None:
+            engine.update_policy(
+                frozen_stages=args.freeze_stage or None,
+                max_nazhir_share_ratio=args.max_nazhir_ratio,
+            )
+        orchestrator = WaqfPipelineOrchestrator(policy_engine=engine)
         result = orchestrator.run_pipeline(payload, offline_nodes=args.offline)
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0 if result["status"] == "completed" else 2
+
+    if args.command == "run-naeos-experiment":
+        payload = _load_json_input(args.input, use_sample=True)
+        outcome = WaqfPipelineOrchestrator().run_7day_naeos_experiment(
+            payload=payload,
+            flip_before_stage=args.flip_before_stage,
+        )
+        print(json.dumps(outcome, indent=2, ensure_ascii=False))
+        return 0 if outcome.get("audit_verified") and outcome.get("blocked_reason") == "stale_authorization_epoch" else 2
 
     if args.command == "run-scheme":
         os.environ["LLM_PROVIDER"] = args.provider

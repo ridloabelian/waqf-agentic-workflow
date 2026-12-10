@@ -1,6 +1,6 @@
 """WAQF Agentic Workflow runtime mapped to 10 LSP BWI certification schemes."""
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"
 
 from .schemes import (
     CLUSTER_NODES,
@@ -17,6 +17,13 @@ from .schemes import (
 )
 from .sharia_guard import ComplianceResult, ShariaGuard
 from .agents import AgentResult, create_agent
+from .policy_pep import (
+    ExecutionGrant,
+    PolicyDecision,
+    PolicyEnforcementError,
+    PolicySnapshot,
+    RuntimePolicyEngine,
+)
 from .pipeline import AuditChain, WaqfPipelineOrchestrator
 
 __all__ = [
@@ -29,6 +36,11 @@ __all__ = [
     "LspBwiScheme",
     "ComplianceResult",
     "ShariaGuard",
+    "ExecutionGrant",
+    "PolicyDecision",
+    "PolicyEnforcementError",
+    "PolicySnapshot",
+    "RuntimePolicyEngine",
     "AgentResult",
     "AuditChain",
     "WaqfPipelineOrchestrator",

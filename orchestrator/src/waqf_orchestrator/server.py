@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 from .agents import AGENT_CLASSES, create_agent
 from .pipeline import AuditChain, WaqfPipelineOrchestrator
+from .policy_pep import RuntimePolicyEngine
 from .providers import LLMProvider, OdooClient, build_llm_provider, build_odoo_client
 from .schemes import CLUSTER_NODES, export_manifest_dict
 from .sharia_guard import ShariaGuard
@@ -26,6 +27,7 @@ class ServerState:
         role: str,
         llm_provider: Optional[LLMProvider] = None,
         odoo_client: Optional[OdooClient] = None,
+        policy_engine: Optional[RuntimePolicyEngine] = None,
     ) -> None:
         self.node_id = node_id
         self.role = role
@@ -33,13 +35,16 @@ class ServerState:
         self.requests_total = 0
         self.compliance_violations_total = 0
         self.pipeline_runs_total = 0
+        self.policy_denials_total = 0
         self.llm = llm_provider or build_llm_provider()
         self.odoo = odoo_client or build_odoo_client()
         self.audit = AuditChain()
+        self.policy_engine = policy_engine or RuntimePolicyEngine()
         self.orchestrator = WaqfPipelineOrchestrator(
             llm_provider=self.llm,
             odoo_client=self.odoo,
             audit_chain=self.audit,
+            policy_engine=self.policy_engine,
         )
 
 
@@ -109,8 +114,18 @@ def _make_handler(state: ServerState) -> type[BaseHTTPRequestHandler]:
                     "# HELP waqf_pipeline_runs_total Total end-to-end LSP BWI pipeline runs.",
                     "# TYPE waqf_pipeline_runs_total counter",
                     f'waqf_pipeline_runs_total{{node="{state.node_id}"}} {state.pipeline_runs_total}',
+                    "# HELP waqf_policy_epoch Current NAEOS runtime governance policy epoch.",
+                    "# TYPE waqf_policy_epoch gauge",
+                    f'waqf_policy_epoch{{node="{state.node_id}"}} {state.policy_engine.current_snapshot().policy_epoch}',
+                    "# HELP waqf_policy_denials_total Total runtime PEP policy denials or stale-grant rejections.",
+                    "# TYPE waqf_policy_denials_total counter",
+                    f'waqf_policy_denials_total{{node="{state.node_id}"}} {state.policy_denials_total}',
                 ]
                 self._send_text(HTTPStatus.OK, "\n".join(lines) + "\n", "text/plain; version=0.0.4; charset=utf-8")
+                return
+
+            if path == "/api/v1/policy":
+                self._send_json(HTTPStatus.OK, state.policy_engine.current_snapshot().to_dict())
                 return
 
             if path == "/api/v1/schemes":
@@ -170,6 +185,48 @@ def _make_handler(state: ServerState) -> type[BaseHTTPRequestHandler]:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
                 return
 
+            if path == "/api/v1/policy/update":
+                frozen_stages = body.get("frozen_stages")
+                if frozen_stages is not None and not isinstance(frozen_stages, (list, tuple)):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "frozen_stages must be a JSON array of stage names."})
+                    return
+                try:
+                    snap = state.policy_engine.update_policy(
+                        frozen_stages=frozen_stages,
+                        max_nazhir_share_ratio=body.get("max_nazhir_share_ratio"),
+                        require_full_mdr_subsidy=body.get("require_full_mdr_subsidy"),
+                        block_odoo_mutations=body.get("block_odoo_mutations"),
+                    )
+                except (TypeError, ValueError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                self._send_json(HTTPStatus.OK, {"updated": True, "policy": snap.to_dict()})
+                return
+
+            if path == "/api/v1/pipeline/experiment-7day":
+                state.pipeline_runs_total += 1
+                exp_payload = body.get("payload") if isinstance(body.get("payload"), dict) else None
+                flip_before = str(body.get("flip_before_stage") or "penyaluran")
+                frozen_stages = body.get("frozen_stages")
+                if frozen_stages is not None and not isinstance(frozen_stages, (list, tuple)):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "frozen_stages must be a JSON array of stage names."})
+                    return
+                try:
+                    outcome = state.orchestrator.run_7day_naeos_experiment(
+                        payload=exp_payload,
+                        flip_before_stage=flip_before,
+                        frozen_stages=frozen_stages,
+                        max_nazhir_share_ratio=body.get("max_nazhir_share_ratio"),
+                        block_odoo_mutations=body.get("block_odoo_mutations"),
+                    )
+                except (TypeError, ValueError) as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                if outcome.get("status") != "completed":
+                    state.policy_denials_total += 1
+                self._send_json(HTTPStatus.OK, outcome)
+                return
+
             if path == "/api/v1/pipeline/run":
                 state.pipeline_runs_total += 1
                 offline_nodes = body.pop("offline_nodes", None)
@@ -179,6 +236,8 @@ def _make_handler(state: ServerState) -> type[BaseHTTPRequestHandler]:
                 outcome = state.orchestrator.run_pipeline(payload, offline_nodes=offline_nodes)
                 if outcome["status"] != "completed":
                     state.compliance_violations_total += 1
+                    if outcome.get("blocked_decision") in {"deny", "stale_auth"}:
+                        state.policy_denials_total += 1
                 self._send_json(HTTPStatus.OK, outcome)
                 return
 
@@ -194,6 +253,7 @@ def create_http_server(
     role: Optional[str] = None,
     llm_provider: Optional[LLMProvider] = None,
     odoo_client: Optional[OdooClient] = None,
+    policy_engine: Optional[RuntimePolicyEngine] = None,
 ) -> Tuple[ThreadingHTTPServer, ServerState]:
     """Instantiate the WAQF agent HTTP server without blocking."""
     resolved_node = node_id or os.environ.get("HERMES_NODE", "node-a")
@@ -203,6 +263,7 @@ def create_http_server(
         role=resolved_role,
         llm_provider=llm_provider,
         odoo_client=odoo_client,
+        policy_engine=policy_engine,
     )
     server = ThreadingHTTPServer((host, port), _make_handler(state))
     return server, state

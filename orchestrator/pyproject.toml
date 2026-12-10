@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "waqf-orchestrator"
-version = "2.1.0"
+version = "2.2.0"
 description = "Distributed AI agent runtime and compliance orchestrator mapped to 10 LSP BWI nazhir certification schemes (SS.001-SS.010)."
 readme = "../README.md"
 license = { text = "MIT" }
