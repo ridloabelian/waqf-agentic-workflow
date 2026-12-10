@@ -1,218 +1,61 @@
 {
-  "annotations": {
-    "list": [
-      {
-        "builtIn": 1,
-        "datasource": {
-          "type": "grafana",
-          "uid": "-- Grafana --"
-        },
-        "enable": true,
-        "hide": true,
-        "iconColor": "rgba(0, 211, 255, 1)",
-        "name": "Annotations & Alerts",
-        "type": "dashboard"
-      }
-    ]
-  },
-  "description": "WAQF Distributed Cluster Monitoring — LSP BWI Certification Nodes A–D",
-  "editable": true,
-  "fiscalYearStartMonth": 0,
-  "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "uid": "waqf-cluster-overview",
+  "title": "WAQF Cluster & LSP BWI Agents Overview",
+  "tags": ["waqf", "lsp-bwi", "psak112"],
+  "timezone": "Asia/Jakarta",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
   "panels": [
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            {
-              "options": {
-                "0": {
-                  "color": "red",
-                  "index": 1,
-                  "text": "OFFLINE"
-                },
-                "1": {
-                  "color": "green",
-                  "index": 0,
-                  "text": "ONLINE"
-                }
-              },
-              "type": "value"
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "red", "value": null },
-              { "color": "green", "value": 1 }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 0 },
       "id": 1,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name"
-      },
+      "type": "stat",
+      "title": "LSP BWI Agents Online (Nodes A-E)",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
       "targets": [
-        {
-          "expr": "up{job=~\"node-a-exporter|cluster-nodes\"}",
-          "legendFormat": "{{node}} ({{schemes}})",
-          "refId": "A"
-        }
-      ],
-      "title": "Cluster Node Status (LSP BWI Schemes)",
-      "type": "stat"
+        { "expr": "sum(waqf_agent_up)", "refId": "A" }
+      ]
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "max": 100,
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 70 },
-              { "color": "red", "value": 90 }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 6 },
       "id": 2,
+      "type": "stat",
+      "title": "Total Pipeline Runs",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
       "targets": [
-        {
-          "expr": "100 - (avg by (node, schemes) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
-          "legendFormat": "{{node}} — {{schemes}}",
-          "refId": "A"
-        }
-      ],
-      "title": "CPU Utilization (%)",
-      "type": "timeseries"
+        { "expr": "sum(waqf_pipeline_runs_total)", "refId": "A" }
+      ]
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "max": 100,
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 75 },
-              { "color": "red", "value": 85 }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 6 },
       "id": 3,
+      "type": "stat",
+      "title": "Sharia Compliance Violations Blocked",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
       "targets": [
-        {
-          "expr": "100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
-          "legendFormat": "{{node}} — {{schemes}} (watch Node C 8GB)",
-          "refId": "A"
-        }
-      ],
-      "title": "Memory Utilization (%) — Watch Node C (8GB RAM)",
-      "type": "timeseries"
+        { "expr": "sum(waqf_compliance_violations_total)", "refId": "A" }
+      ]
     },
     {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "max": 100,
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 75 },
-              { "color": "red", "value": 85 }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 6 },
       "id": 4,
+      "type": "timeseries",
+      "title": "Agent Request Rate by Node",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
       "targets": [
-        {
-          "expr": "100 - ((node_filesystem_avail_bytes{mountpoint=\"/\",fstype!=\"rootfs\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!=\"rootfs\"}) * 100)",
-          "legendFormat": "{{node}} — {{schemes}} (watch Node B 98GB)",
-          "refId": "A"
-        }
-      ],
-      "title": "Root Disk Utilization (%) — Watch Node B (98GB SSD)",
-      "type": "bargauge"
+        { "expr": "rate(waqf_agent_requests_total[5m])", "legendFormat": "{{node}} ({{role}})", "refId": "A" }
+      ]
     },
     {
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 14 },
       "id": 5,
-      "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "prettifyLogMessage": false,
-        "showCommonLabels": true,
-        "showLabels": true,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true
-      },
+      "type": "timeseries",
+      "title": "Cluster Memory Available (%)",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
       "targets": [
         {
-          "expr": "{cluster=\"waqf-cluster\"}",
+          "expr": "(node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100",
+          "legendFormat": "{{instance}}",
           "refId": "A"
         }
-      ],
-      "title": "Cluster Log Stream (Loki — Node B Shipped & Local Logs)",
-      "type": "logs"
+      ]
     }
-  ],
-  "refresh": "30s",
-  "schemaVersion": 39,
-  "tags": ["waqf", "lsp-bwi", "cluster"],
-  "templating": { "list": [] },
-  "time": { "from": "now-6h", "to": "now" },
-  "timezone": "Asia/Jakarta",
-  "title": "WAQF Cluster Overview (LSP BWI)",
-  "uid": "waqf-cluster-overview",
-  "version": 1
+  ]
 }

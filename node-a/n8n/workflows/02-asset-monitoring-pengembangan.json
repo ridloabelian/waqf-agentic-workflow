@@ -1,0 +1,36 @@
+{
+  "name": "WAQF 02 - Monitoring & Pengembangan Aset (SS.001+SS.002+SS.005+SS.006)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "hours", "hoursInterval": 6 }] }
+      },
+      "id": "cron-asset-review",
+      "name": "Jadwal Evaluasi 6 Jam",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hermes-pengembangan:8100/api/v1/agents/pengembangan/execute",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"asset_id\": \"WAQF-PROD-2026-001\", \"asset_value\": 100000000, \"projected_yield_pct\": 12.0}"
+      },
+      "id": "call-node-a",
+      "name": "Node A Pengembangan (SS.001+002)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [540, 300]
+    }
+  ],
+  "connections": {
+    "Jadwal Evaluasi 6 Jam": {
+      "main": [[{ "node": "Node A Pengembangan (SS.001+002)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "timezone": "Asia/Jakarta" }
+}

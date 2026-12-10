@@ -1,0 +1,460 @@
+{
+  "project": "WAQF — Waqf Agentic Workflow",
+  "standard": "LSP BWI (SS.001-SS.010) + UU No. 41/2004 + PSAK 112/412",
+  "scheme_count": 10,
+  "schemes": {
+    "SS.001": {
+      "code": "SS.001",
+      "title": "Perencanaan Pengelolaan & Pengembangan Harta Benda Wakaf",
+      "scheme_type": "Okupasi",
+      "level": 0,
+      "node": "node-a",
+      "role": "pengembangan",
+      "domain": "Pengembangan",
+      "competencies": [
+        "Analisis kelayakan investasi syariah",
+        "Perencanaan pengembangan aset wakaf produktif",
+        "Optimasi portofolio investasi wakaf",
+        "Penilaian risiko pengembangan aset"
+      ],
+      "required_inputs": [
+        "asset_id",
+        "asset_value",
+        "proposal_type",
+        "projected_yield_pct"
+      ],
+      "expected_evidence": [
+        "investment_feasibility_memo",
+        "portfolio_allocation_plan"
+      ],
+      "odoo_models": [
+        "waqf.asset"
+      ]
+    },
+    "SS.002": {
+      "code": "SS.002",
+      "title": "Pelaksanaan Pengelolaan & Pengembangan Harta Benda Wakaf",
+      "scheme_type": "Klaster",
+      "level": 0,
+      "node": "node-a",
+      "role": "pengembangan",
+      "domain": "Pengembangan",
+      "competencies": [
+        "Monitoring real-time aset wakaf produktif",
+        "Penjadwalan pemeliharaan aset",
+        "Pelacakan imbal hasil (ROI) pengembangan",
+        "Pelaporan kinerja operasional aset"
+      ],
+      "required_inputs": [
+        "asset_id",
+        "gross_yield",
+        "direct_expenses"
+      ],
+      "expected_evidence": [
+        "asset_performance_log",
+        "maintenance_schedule"
+      ],
+      "odoo_models": [
+        "waqf.asset"
+      ]
+    },
+    "SS.003": {
+      "code": "SS.003",
+      "title": "Perencanaan Penerimaan Harta Benda Wakaf",
+      "scheme_type": "Okupasi",
+      "level": 0,
+      "node": "node-b",
+      "role": "penerimaan",
+      "domain": "Penerimaan",
+      "competencies": [
+        "Screening calon wakif dan kepatuhan KYC/AML",
+        "Due diligence kelayakan & kehalalan harta benda wakaf",
+        "Perencanaan proses penerimaan & akad ikrar wakaf",
+        "Verifikasi kepatuhan hukum UU No. 41/2004"
+      ],
+      "required_inputs": [
+        "wakif_name",
+        "waqf_type",
+        "gross_amount",
+        "account_type"
+      ],
+      "expected_evidence": [
+        "wakif_screening_report",
+        "due_diligence_checklist"
+      ],
+      "odoo_models": [
+        "waqf.pledge",
+        "waqf.type"
+      ]
+    },
+    "SS.004": {
+      "code": "SS.004",
+      "title": "Pelaksanaan Penerimaan Harta Benda Wakaf",
+      "scheme_type": "Okupasi",
+      "level": 0,
+      "node": "node-b",
+      "role": "penerimaan",
+      "domain": "Penerimaan",
+      "competencies": [
+        "Verifikasi fisik dan legalitas harta wakaf",
+        "Validasi AIW/APAIW oleh PPAIW dan 2 saksi",
+        "Registrasi transaksi wakaf ke database ERP",
+        "Penjaminan keutuhan pokok wakaf 100% dari potongan MDR"
+      ],
+      "required_inputs": [
+        "ikrar_verified",
+        "pledge_type",
+        "gross_amount",
+        "net_recorded_principal"
+      ],
+      "expected_evidence": [
+        "aiw_verification_record",
+        "odoo_pledge_registration"
+      ],
+      "odoo_models": [
+        "waqf.pledge",
+        "waqf.type"
+      ]
+    },
+    "SS.005": {
+      "code": "SS.005",
+      "title": "Perencanaan Penjagaan Harta Benda Wakaf",
+      "scheme_type": "Klaster",
+      "level": null,
+      "node": "node-c",
+      "role": "penjagaan",
+      "domain": "Penjagaan",
+      "competencies": [
+        "Perencanaan sistem keamanan fisik & digital aset wakaf",
+        "Penilaian risiko kerusakan, sengketa, dan kehilangan aset",
+        "Perencanaan asuransi syariah (takaful) aset wakaf",
+        "Perencanaan jadwal audit kepatuhan berkala"
+      ],
+      "required_inputs": [
+        "asset_id",
+        "asset_category",
+        "risk_level"
+      ],
+      "expected_evidence": [
+        "security_risk_plan",
+        "inspection_schedule"
+      ],
+      "odoo_models": [
+        "waqf.asset",
+        "waqf.asset.inspection"
+      ]
+    },
+    "SS.006": {
+      "code": "SS.006",
+      "title": "Pelaksanaan Penjagaan Harta Benda Wakaf",
+      "scheme_type": "Okupasi",
+      "level": 0,
+      "node": "node-c",
+      "role": "penjagaan",
+      "domain": "Penjagaan",
+      "competencies": [
+        "Monitoring telemetri keamanan & IoT MQTT secara real-time",
+        "Eksekusi pemeliharaan rutin aset wakaf",
+        "Pelaksanaan audit kepatuhan fisik & legal",
+        "Respons insiden keamanan atau kerusakan aset"
+      ],
+      "required_inputs": [
+        "asset_id",
+        "inspection_status"
+      ],
+      "expected_evidence": [
+        "iot_telemetry_digest",
+        "inspection_audit_record"
+      ],
+      "odoo_models": [
+        "waqf.asset",
+        "waqf.asset.inspection"
+      ]
+    },
+    "SS.007": {
+      "code": "SS.007",
+      "title": "Perencanaan Penyaluran Manfaat & Hasil Pengembangan",
+      "scheme_type": "Klaster",
+      "level": null,
+      "node": "node-d",
+      "role": "penyaluran",
+      "domain": "Penyaluran",
+      "competencies": [
+        "Perencanaan program penyaluran manfaat sesuai ikrar wakif",
+        "Screening dan verifikasi kelayakan mauquf 'alaih",
+        "Penilaian proyeksi dampak sosial (SROI)",
+        "Penyusunan strategi distribusi manfaat"
+      ],
+      "required_inputs": [
+        "program_name",
+        "beneficiaries",
+        "allocated_surplus"
+      ],
+      "expected_evidence": [
+        "distribution_strategy_plan",
+        "beneficiary_eligibility_matrix"
+      ],
+      "odoo_models": [
+        "waqf.distribution.program",
+        "waqf.beneficiary"
+      ]
+    },
+    "SS.008": {
+      "code": "SS.008",
+      "title": "Pelaksanaan Penyaluran Manfaat & Hasil Pengembangan",
+      "scheme_type": "Okupasi",
+      "level": 0,
+      "node": "node-d",
+      "role": "penyaluran",
+      "domain": "Penyaluran",
+      "competencies": [
+        "Eksekusi penyaluran manfaat kepada mauquf 'alaih",
+        "Monitoring realisasi penerimaan manfaat",
+        "Pengumpulan umpan balik & bukti serah terima",
+        "Pelaporan realisasi penyaluran manfaat"
+      ],
+      "required_inputs": [
+        "program_name",
+        "disbursed_amount",
+        "beneficiary_count"
+      ],
+      "expected_evidence": [
+        "disbursement_receipt_log",
+        "impact_feedback_summary"
+      ],
+      "odoo_models": [
+        "waqf.distribution",
+        "waqf.beneficiary"
+      ]
+    },
+    "SS.009": {
+      "code": "SS.009",
+      "title": "Penyajian Informasi Kinerja Keuangan Lembaga Pengelola",
+      "scheme_type": "Klaster",
+      "level": 9,
+      "node": "node-e",
+      "role": "keuangan",
+      "domain": "Keuangan",
+      "competencies": [
+        "Analisis kinerja keuangan lembaga nazhir level ahli",
+        "Penyusunan metrik kinerja & rasio efisiensi pengelolaan",
+        "Analisis tren surplus wakaf & kepatuhan porsi nazhir <= 10%",
+        "Penyajian indikator dashboard keuangan real-time"
+      ],
+      "required_inputs": [
+        "gross_yield",
+        "direct_expenses",
+        "nazhir_share_amount"
+      ],
+      "expected_evidence": [
+        "financial_performance_metrics",
+        "nazhir_share_compliance_check"
+      ],
+      "odoo_models": [
+        "waqf.nazhir.share",
+        "waqf.psak112.report.wizard"
+      ]
+    },
+    "SS.010": {
+      "code": "SS.010",
+      "title": "Penyusunan Laporan Keuangan Lembaga Pengelola",
+      "scheme_type": "Klaster",
+      "level": 9,
+      "node": "node-e",
+      "role": "keuangan",
+      "domain": "Keuangan",
+      "competencies": [
+        "Penyusunan laporan keuangan standar PSAK 112 & PSAK 412",
+        "Pemisahan akun wakaf abadi, temporer, hasil, dan infak",
+        "Generasi jejak audit (audit trail) hash kriptografis",
+        "Pelaporan kepatuhan kepada BWI dan pemangku kepentingan"
+      ],
+      "required_inputs": [
+        "waqf_account_code",
+        "infak_account_code",
+        "period"
+      ],
+      "expected_evidence": [
+        "psak112_financial_summary",
+        "sha256_audit_trail"
+      ],
+      "odoo_models": [
+        "waqf.nazhir.share",
+        "waqf.psak112.report.wizard"
+      ]
+    }
+  },
+  "nodes": {
+    "node-a": {
+      "node_id": "node-a",
+      "label": "Node A (gmktec)",
+      "hardware": "GMKtec NucBox K8 Plus (Ryzen 7 8845HS, 12GB RAM, 1TB NVMe)",
+      "default_host": "100.101.211.85",
+      "env_var": "NODE_A_HOST",
+      "role": "pengembangan",
+      "schemes": [
+        "SS.001",
+        "SS.002"
+      ],
+      "agent_port": 8101,
+      "max_ram_gb": 12,
+      "lightweight_only": false,
+      "supports_ollama": false,
+      "services": [
+        "postgres",
+        "odoo",
+        "n8n",
+        "prometheus",
+        "grafana",
+        "loki",
+        "hermes-pengembangan"
+      ],
+      "resolved_host": "100.101.211.85"
+    },
+    "node-b": {
+      "node_id": "node-b",
+      "label": "Node B (rog)",
+      "hardware": "ASUS ROG Strix GL504GM (i7-8750H, 16GB RAM, GTX 1060, 98GB SSD)",
+      "default_host": "100.71.78.45",
+      "env_var": "NODE_B_HOST",
+      "role": "penerimaan",
+      "schemes": [
+        "SS.003",
+        "SS.004"
+      ],
+      "agent_port": 8102,
+      "max_ram_gb": 16,
+      "lightweight_only": false,
+      "supports_ollama": true,
+      "services": [
+        "hermes-penerimaan",
+        "ollama",
+        "promtail",
+        "node-exporter"
+      ],
+      "resolved_host": "100.71.78.45"
+    },
+    "node-c": {
+      "node_id": "node-c",
+      "label": "Node C (msi)",
+      "hardware": "MSI Bravo 15 A4DDR (Ryzen 7 4800H, 8GB RAM, RX 5500M, 500GB SSD)",
+      "default_host": "100.65.222.9",
+      "env_var": "NODE_C_HOST",
+      "role": "penjagaan",
+      "schemes": [
+        "SS.005",
+        "SS.006"
+      ],
+      "agent_port": 8103,
+      "max_ram_gb": 8,
+      "lightweight_only": true,
+      "supports_ollama": false,
+      "services": [
+        "hermes-penjagaan",
+        "mqtt-broker",
+        "node-exporter"
+      ],
+      "resolved_host": "100.65.222.9"
+    },
+    "node-d": {
+      "node_id": "node-d",
+      "label": "Node D (zenbook)",
+      "hardware": "ZenBook 14 UX433FA (i7-8565U, 16GB RAM, 512GB NVMe)",
+      "default_host": "100.115.177.88",
+      "env_var": "NODE_D_HOST",
+      "role": "penyaluran",
+      "schemes": [
+        "SS.007",
+        "SS.008"
+      ],
+      "agent_port": 8104,
+      "max_ram_gb": 16,
+      "lightweight_only": false,
+      "supports_ollama": true,
+      "services": [
+        "hermes-penyaluran",
+        "ollama",
+        "node-exporter"
+      ],
+      "resolved_host": "100.115.177.88"
+    },
+    "node-e": {
+      "node_id": "node-e",
+      "label": "Node E (macbook-pro)",
+      "hardware": "MacBook Pro M4 (Apple M4 ARM64, 16GB RAM, 1.8TB SSD)",
+      "default_host": "100.86.164.2",
+      "env_var": "NODE_E_HOST",
+      "role": "keuangan",
+      "schemes": [
+        "SS.009",
+        "SS.010"
+      ],
+      "agent_port": 8105,
+      "max_ram_gb": 16,
+      "lightweight_only": false,
+      "supports_ollama": true,
+      "services": [
+        "hermes-keuangan",
+        "ollama-primary",
+        "9router",
+        "node-exporter"
+      ],
+      "resolved_host": "100.86.164.2"
+    },
+    "node-f": {
+      "node_id": "node-f",
+      "label": "Node F (chuwi)",
+      "hardware": "Chuwi MiniBook (Linux Kiosk Display)",
+      "default_host": "100.109.244.60",
+      "env_var": "NODE_F_HOST",
+      "role": "display",
+      "schemes": [],
+      "agent_port": null,
+      "max_ram_gb": 12,
+      "lightweight_only": true,
+      "supports_ollama": false,
+      "services": [
+        "dashboard-kiosk"
+      ],
+      "resolved_host": "100.109.244.60"
+    }
+  },
+  "failover_map": {
+    "node-a": {
+      "primary_node": "node-a",
+      "fallback_node": "node-e",
+      "secondary_fallback": "node-d",
+      "impact": "Odoo & Postgres failover ke MacBook M4; latensi portal naik sementara"
+    },
+    "node-b": {
+      "primary_node": "node-b",
+      "fallback_node": "node-d",
+      "secondary_fallback": "node-e",
+      "impact": "Verifikasi penerimaan SS.003+004 pindah ke ZenBook (Ollama secondary)"
+    },
+    "node-c": {
+      "primary_node": "node-c",
+      "fallback_node": "node-a",
+      "secondary_fallback": "node-d",
+      "impact": "Monitoring penjagaan & MQTT digest dialihkan ke Node A"
+    },
+    "node-d": {
+      "primary_node": "node-d",
+      "fallback_node": "node-b",
+      "secondary_fallback": "node-e",
+      "impact": "Penyaluran SS.007+008 pindah ke Node B (16GB RAM mencukupi)"
+    },
+    "node-e": {
+      "primary_node": "node-e",
+      "fallback_node": "node-d",
+      "secondary_fallback": "node-b",
+      "impact": "Analitik SS.009+010 pindah ke ZenBook; Ollama secondary jadi primary"
+    },
+    "node-f": {
+      "primary_node": "node-f",
+      "fallback_node": "node-a",
+      "secondary_fallback": "node-e",
+      "impact": "Dashboard Grafana tetap dapat diakses via browser/VNC node lain"
+    }
+  }
+}

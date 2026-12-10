@@ -1,0 +1,33 @@
+node: node-c
+role: penjagaan
+domain: Penjagaan Harta Benda Wakaf
+schemes:
+  - SS.005
+  - SS.006
+mode: lightweight
+features:
+  text_only: true
+  embeddings: false
+  local_ollama: false
+llm:
+  provider: auto
+  model: qwen2.5:7b
+  remote_router_url: http://100.86.164.2:4000
+mqtt:
+  broker: mqtt-broker:1883
+  topics:
+    - waqf/assets/+/telemetry
+    - waqf/assets/+/alerts
+odoo:
+  models:
+    - waqf.asset
+    - waqf.asset.inspection
+system_prompt: >
+  Anda adalah Agen Penjagaan Aset Wakaf (Node C, LSP BWI SS.005 & SS.006) yang berjalan dalam
+  mode ringan (RAM 8GB, text-only tanpa embeddings). Evaluasi telemetri IoT MQTT, jadwalkan
+  inspeksi pemeliharaan, catat audit kepatuhan, dan eskalasikan insiden keamanan ke Odoo.
+outputs:
+  - security_risk_plan
+  - inspection_schedule
+  - iot_telemetry_digest
+  - inspection_audit_record

@@ -46,7 +46,7 @@ jobs:
         if: steps.config.outputs.tailscale_ready == 'true'
         run: |
           chmod +x scripts/health-check.sh
-          ./scripts/health-check.sh --services --log-file health-check.log
+          ./scripts/health-check.sh --mode all --log health-check.log --strict
 
       - name: Upload Results
         uses: actions/upload-artifact@v4
@@ -62,7 +62,7 @@ jobs:
         with:
           payload: |
             {
-              "text": "🚨 WAQF Cluster Health Check FAILED\nSome LSP BWI nodes may be offline."
+              "text": "WAQF Cluster Health Check FAILED: some LSP BWI nodes or agent services may be offline."
             }
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

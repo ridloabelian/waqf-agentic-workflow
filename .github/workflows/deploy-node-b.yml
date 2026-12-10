@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'node-b/**'
+      - 'orchestrator/**'
       - 'shared/**'
       - '.github/workflows/deploy-node-b.yml'
   workflow_dispatch:
@@ -26,14 +27,14 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
           if [ -n "$TS_OAUTH_CLIENT_ID" ] && [ -n "$TS_OAUTH_SECRET" ] && [ -n "$SSH_PRIVATE_KEY" ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "deploy_ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Node B deploy skipped: configure TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET, and SSH_PRIVATE_KEY secrets."
+            echo "deploy_ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deploy skipped: configure TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET, and SSH_PRIVATE_KEY repository secrets."
           fi
 
       - name: Setup Tailscale
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.deploy_ready == 'true'
         uses: tailscale/github-action@v2
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
@@ -41,40 +42,37 @@ jobs:
           tags: tag:ci
 
       - name: Deploy to Node B
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.deploy_ready == 'true'
         env:
-          NODE_HOST: ${{ vars.NODE_B_HOST || 'rog' }}
-          SSH_USER: ${{ vars.WAQF_SSH_USER || 'ridlo' }}
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          NODE_B_IP: ${{ vars.NODE_B_HOST || '100.71.78.45' }}
         run: |
-          echo "🚀 Deploying to Node B ($NODE_HOST) — Penerimaan Wakaf (SS.003+004)"
-
+          echo "Deploying to Node B (${NODE_B_IP}) — SS.003+004"
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H "$NODE_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          ssh-keyscan -H "$NODE_B_IP" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${SSH_USER}@${NODE_HOST}" << 'EOF'
-            set -euo pipefail
-            mkdir -p /opt/waqf
-            cd /opt/waqf
+          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no ridlo@"$NODE_B_IP" << 'EOF'
+            set -e
+            mkdir -p /opt/waqf && cd /opt/waqf
             if [ -d .git ]; then
               git pull origin main
             else
-              git clone https://github.com/ridloabelian/waqf-agentic-workflow.git .
+              git clone https://github.com/asosiasinazhir/waqf-agentic-workflow.git .
             fi
-
-            cd node-b
-            docker compose down
-            docker compose up -d --build
-            docker compose ps
+            if [ ! -f /opt/waqf/.env ]; then
+              cp /opt/waqf/shared/env.example /opt/waqf/.env
+            fi
+            cd /opt/waqf/node-b
+            docker compose --env-file /opt/waqf/.env up -d --build
+            docker compose --env-file /opt/waqf/.env ps
           EOF
 
       - name: Verify Deployment
-        if: steps.config.outputs.ready == 'true'
+        if: steps.config.outputs.deploy_ready == 'true'
         env:
-          NODE_HOST: ${{ vars.NODE_B_HOST || 'rog' }}
+          NODE_B_IP: ${{ vars.NODE_B_HOST || '100.71.78.45' }}
         run: |
-          echo "🔍 Verifying Node B services on $NODE_HOST..."
-          curl -fsS --max-time 5 "http://${NODE_HOST}:11434/api/tags" >/dev/null && echo "✅ Ollama OK" || echo "⚠️ Ollama check failed"
+          curl -fsS --max-time 5 "http://${NODE_B_IP}:11434/api/tags" >/dev/null && echo "Ollama OK" || echo "Ollama check pending"
+          curl -fsS --max-time 5 "http://${NODE_B_IP}:8102/health" >/dev/null && echo "Agent SS.003+004 OK" || echo "Agent check pending"
         continue-on-error: true

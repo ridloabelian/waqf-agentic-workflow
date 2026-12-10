@@ -1,13 +1,13 @@
-# Node B — SS.003 + SS.004 — Penerimaan Wakaf
-# ASUS ROG Strix GL504GM (i7-8750H, 16GB RAM, GTX 1060 Mobile, SSD 98GB)
-# NOTE: Storage 98GB tight — Docker prune weekly, log ship to Node A (Loki)
+# Node B — SS.003 + SS.004 — Penerimaan Harta Benda Wakaf
+# Hardware: ASUS ROG Strix GL504GM (i7-8750H, 16GB RAM, GTX 1060, 98GB SSD)
+# NOTE: Storage 98GB terbatas — rotasi log ketat, ship log ke Loki Node A, prune Docker mingguan.
 
 services:
-  # Hermes Agent — Penerimaan & Verifikasi Workflow (SS.003 + SS.004)
+  # Hermes Agent — Penerimaan Workflow (SS.003 + SS.004)
   hermes-penerimaan:
     build:
-      context: ../shared/hermes
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: orchestrator/Dockerfile
     image: waqf-hermes-agent:latest
     container_name: waqf-penerimaan-agent
     restart: unless-stopped
@@ -15,21 +15,33 @@ services:
       ollama:
         condition: service_healthy
     environment:
-      HERMES_HOME: /opt/data
-      WAQF_NODE: node-b
-      WAQF_ROLE: penerimaan
+      HERMES_PROFILE: waqf
+      HERMES_ROLE: penerimaan
+      HERMES_NODE: node-b
       LSP_BWI_SCHEMES: SS.003,SS.004
-      OPENAI_BASE_URL: ${NODE_B_OPENAI_BASE_URL:-http://ollama:11434/v1}
-      OPENAI_API_KEY: ${ROUTER_API_KEY:-ollama-local}
-      WAQF_FALLBACK_BASE_URL: http://${NODE_E_HOST:-macbook-pro}:${ROUTER_PORT:-20128}/v1
-      LOG_SHIP_HOST: ${NODE_A_HOST:-gmktec}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_LIGHT_URL: http://ollama:11434
+      NINEROUTER_URL: ${NINEROUTER_URL:-http://100.86.164.2:4000}
+      OLLAMA_PRIMARY_URL: ${OLLAMA_PRIMARY_URL:-http://100.86.164.2:11434}
+      OLLAMA_SECONDARY_URL: ${OLLAMA_SECONDARY_URL:-http://100.115.177.88:11434}
+      ODOO_URL: ${ODOO_URL:-http://100.101.211.85:8069}
+      ODOO_DB: ${ODOO_DB:-waqf_erp}
+      LOG_SHIP_HOST: ${NODE_A_HOST:-100.101.211.85}
     volumes:
-      - hermes_data:/opt/data
-      - ./hermes/config:/opt/waqf-profile:ro
+      - hermes_data:/home/hermes/.hermes
+      - ./hermes/config:/home/hermes/.hermes/config:ro
+    ports:
+      - "8102:8100"
     networks:
       - waqf-network
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
-  # Ollama (Light) — Local LLM for wakif & document verification
+  # Ollama (Light) — Verifikasi dokumen lokal
   ollama:
     image: ollama/ollama:latest
     container_name: waqf-ollama-penerimaan
@@ -39,65 +51,67 @@ services:
     ports:
       - "11434:11434"
     environment:
-      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_HOST: 0.0.0.0
       OLLAMA_KEEP_ALIVE: 5m
     networks:
       - waqf-network
     healthcheck:
       test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
-      interval: 15s
-      timeout: 5s
+      interval: 30s
+      timeout: 10s
       retries: 5
-      start_period: 15s
-    # Optional NVIDIA GTX 1060 GPU acceleration (requires nvidia-container-toolkit):
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: 1
-    #           capabilities: [gpu]
-    # Pull light models using: ./node-b/ollama/pull-models.sh
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
-  # Promtail — Ship host/service logs off 98GB SSD to Node A Loki
+  # Promtail — Ship log Node B ke Loki di Node A untuk hemat SSD 98GB
   promtail:
-    image: grafana/promtail:3.1.1
+    image: grafana/promtail:3.1.0
     container_name: waqf-promtail
     restart: unless-stopped
-    command: ["-config.file=/etc/promtail/config.yml", "-config.expand-env=true"]
+    command: -config.file=/etc/promtail/config.yml
     environment:
-      NODE_A_HOST: ${NODE_A_HOST:-gmktec}
-      LOKI_PORT: ${LOKI_PORT:-3100}
+      LOKI_URL: ${LOKI_URL:-http://100.101.211.85:3100/loki/api/v1/push}
     volumes:
       - /var/log:/var/log:ro
       - ./promtail/config.yml:/etc/promtail/config.yml:ro
-      - promtail_positions:/var/lib/promtail
     networks:
       - waqf-network
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
-  # Node Exporter — Allows Node A Prometheus to alert on 98GB disk usage
+  # Node Exporter
   node-exporter:
     image: prom/node-exporter:latest
-    container_name: waqf-node-b-exporter
+    container_name: waqf-node-exporter-b
     restart: unless-stopped
+    ports:
+      - "9100:9100"
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
-    ports:
-      - "9100:9100"
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
     networks:
       - waqf-network
-    command:
-      - "--path.procfs=/host/proc"
-      - "--path.rootfs=/rootfs"
-      - "--path.sysfs=/host/sys"
-      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   hermes_data:
   ollama_data:
-  promtail_positions:
 
 networks:
   waqf-network:

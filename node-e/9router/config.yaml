@@ -1,0 +1,45 @@
+# 9Router Configuration — Node E (MacBook Pro M4)
+# Menyediakan gateway OpenAI-compatible di port 4000 untuk seluruh node cluster.
+
+server:
+  host: 0.0.0.0
+  port: 4000
+  timeout_seconds: 60
+
+routing:
+  strategy: priority-failover
+  retries: 2
+
+providers:
+  - id: ollama-primary-m4
+    type: ollama
+    priority: 1
+    base_url: http://127.0.0.1:11434
+    models:
+      - waqf-keuangan
+      - qwen2.5:14b
+      - qwen2.5:7b
+
+  - id: ollama-secondary-zenbook
+    type: ollama
+    priority: 2
+    base_url: http://100.115.177.88:11434
+    models:
+      - qwen2.5:7b
+      - phi4
+
+  - id: ollama-light-rog
+    type: ollama
+    priority: 3
+    base_url: http://100.71.78.45:11434
+    models:
+      - qwen2.5:7b
+
+  - id: openrouter-fallback
+    type: openai-compatible
+    priority: 4
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    optional: true
+    models:
+      - qwen/qwen-2.5-72b-instruct

@@ -1,0 +1,55 @@
+{
+  "name": "WAQF 03 - Penyaluran Manfaat & Pelaporan PSAK 112 (SS.007-SS.010)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waqf-penyaluran-pelaporan",
+        "responseMode": "lastNode"
+      },
+      "id": "webhook-psak112",
+      "name": "Trigger Tutup Periode",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://100.115.177.88:8104/api/v1/agents/penyaluran/execute",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "id": "call-node-d",
+      "name": "Node D Penyaluran (SS.007+008)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://100.86.164.2:8105/api/v1/agents/keuangan/execute",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "id": "call-node-e",
+      "name": "Node E Keuangan Level 9 (SS.009+010)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [780, 300]
+    }
+  ],
+  "connections": {
+    "Trigger Tutup Periode": {
+      "main": [[{ "node": "Node D Penyaluran (SS.007+008)", "type": "main", "index": 0 }]]
+    },
+    "Node D Penyaluran (SS.007+008)": {
+      "main": [[{ "node": "Node E Keuangan Level 9 (SS.009+010)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "timezone": "Asia/Jakarta" }
+}

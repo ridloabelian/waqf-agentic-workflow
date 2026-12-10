@@ -3,414 +3,139 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WAQF Cluster Operations Portal — LSP BWI</title>
+  <title>WAQF Cluster Operations Wall — LSP BWI SS.001–SS.010</title>
   <style>
     :root {
-      --bg: #0b111b;
-      --surface: #131c2b;
-      --surface-alt: #192438;
-      --border: #26354d;
-      --text: #e6edf7;
-      --muted: #93a4bd;
-      --accent: #10b981;
-      --accent-soft: rgba(16, 185, 129, 0.14);
-      --info: #38bdf8;
+      --bg: #0b1120;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok: #10b981;
       --warn: #f59e0b;
-      --level9: #c084fc;
+      --down: #ef4444;
+      --accent: #38bdf8;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
-      padding: 20px;
     }
-    .container { max-width: 1320px; margin: 0 auto; }
     header {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
-      padding: 18px 22px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
     }
-    .brand h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.01em; }
-    .brand p { font-size: 0.88rem; color: var(--muted); margin-top: 2px; }
-    .badge {
-      display: inline-block;
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      margin-bottom: 18px;
-    }
-    .field { display: flex; flex-direction: column; gap: 4px; min-width: 170px; }
-    .field label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
-    .field input {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 7px 10px;
-      font-size: 0.88rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    .btn {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      border-radius: 7px;
-      padding: 8px 13px;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .btn:hover { border-color: var(--accent); }
-    .btn-primary { background: var(--accent); color: #042117; border-color: var(--accent); }
-    .btn-primary:hover { filter: brightness(1.06); }
-    h2 {
-      font-size: 0.95rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin: 18px 0 10px;
-    }
-    .grid-services {
+    h1 { margin: 0; font-size: 1.5rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
     }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
-      text-decoration: none;
-      color: inherit;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      transition: border-color 0.15s ease;
-    }
-    .card:hover { border-color: var(--info); }
-    .card-title { font-weight: 700; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
-    .card-meta { font-size: 0.8rem; color: var(--muted); }
-    .card-url {
-      font-size: 0.78rem;
-      color: var(--info);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      word-break: break-all;
-    }
-    .grid-schemes {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 12px;
-    }
-    .scheme-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 13px 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .scheme-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .scheme-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 700;
-      font-size: 0.88rem;
-      color: var(--accent);
-    }
-    .pill {
-      font-size: 0.72rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .pill-l9 { color: var(--level9); border-color: rgba(192, 132, 252, 0.4); }
-    .scheme-name { font-size: 0.9rem; font-weight: 600; }
-    .scheme-node { font-size: 0.78rem; color: var(--muted); }
-    .grafana-panel {
-      margin-top: 16px;
-      background: var(--surface);
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      overflow: hidden;
-      display: none;
+      padding: 16px;
     }
-    .grafana-panel.active { display: block; }
-    .grafana-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
-    iframe { width: 100%; height: 640px; border: 0; background: #0f172a; }
-    footer {
-      margin-top: 22px;
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
       font-size: 0.78rem;
+      font-weight: 600;
+      background: #1e293b;
       color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
     }
+    .badge.ok { background: rgba(16, 185, 129, 0.15); color: var(--ok); }
+    .badge.down { background: rgba(239, 68, 68, 0.15); color: var(--down); }
+    .links { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
+    a.btn {
+      text-decoration: none;
+      color: var(--text);
+      background: #1e293b;
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    a.btn:hover { border-color: var(--accent); color: var(--accent); }
+    code { color: var(--accent); font-size: 0.85rem; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="brand">
-        <h1>WAQF — Waqf Agentic Workflow Dashboard</h1>
-        <p>Node F Display Portal (Chuwi MiniBook) · Distributed LSP BWI Cluster over Tailscale Mesh</p>
-      </div>
-      <div>
-        <span class="badge">10 Schemes · SS.001–SS.010</span>
-      </div>
-    </header>
+  <header>
+    <div>
+      <h1>WAQF Agentic Workflow — Cluster Monitor</h1>
+      <div class="sub">Asosiasi Nazhir Indonesia (ANI) · 10 Skema Sertifikasi LSP BWI (SS.001–SS.010)</div>
+    </div>
+    <div id="clock" class="badge">Memuat...</div>
+  </header>
 
-    <section class="controls" aria-label="Cluster Host Configuration">
-      <div class="field">
-        <label for="host-node-a">Node A Host (Odoo / n8n / Grafana)</label>
-        <input id="host-node-a" type="text" value="gmktec" autocomplete="off" />
-      </div>
-      <div class="field">
-        <label for="host-node-e">Node E Host (9Router / Ollama M4)</label>
-        <input id="host-node-e" type="text" value="macbook-pro" autocomplete="off" />
-      </div>
-      <button id="btn-save-hosts" class="btn btn-primary" type="button">Apply Hosts</button>
-      <button id="btn-reset-hosts" class="btn" type="button">Reset Defaults</button>
-      <button id="btn-toggle-grafana" class="btn" type="button">Show Embedded Grafana</button>
-    </section>
+  <section class="grid" id="nodes"></section>
 
-    <h2>Cluster Services Quick-Launch</h2>
-    <section id="services-grid" class="grid-services"></section>
-
-    <section id="grafana-panel" class="grafana-panel" aria-label="Embedded Grafana Dashboard">
-      <div class="grafana-bar">
-        <span id="grafana-src-label">Grafana Kiosk</span>
-        <a id="grafana-external-link" class="btn" href="#" target="_blank" rel="noopener noreferrer">Open Full Tab</a>
-      </div>
-      <div id="grafana-frame-slot"></div>
-    </section>
-
-    <h2>LSP BWI Certification Scheme Coverage (SS.001 – SS.010)</h2>
-    <section id="schemes-grid" class="grid-schemes"></section>
-
-    <footer>
-      <span>WAQF Cluster · Nodes A–F · Lightweight Display Mode (Celeron J4125)</span>
-      <span id="clock"></span>
-    </footer>
-  </div>
+  <section class="links">
+    <a class="btn" href="http://100.101.211.85:3000" target="_blank">Grafana Monitoring</a>
+    <a class="btn" href="http://100.101.211.85:8069" target="_blank">Odoo 19 Wakaf ERP</a>
+    <a class="btn" href="http://100.101.211.85:5678" target="_blank">N8N Automation</a>
+    <a class="btn" href="http://100.101.211.85:9090" target="_blank">Prometheus Metrics</a>
+  </section>
 
   <script>
-    (function () {
-      const DEFAULTS = { nodeA: "gmktec", nodeE: "macbook-pro" };
-      const STORAGE_KEY = "waqf_node_hosts";
+    const CLUSTER_NODES = [
+      { id: "Node A (gmktec)", ip: "100.101.211.85", port: 8101, schemes: "SS.001 + SS.002", role: "Pengelolaan & Pengembangan" },
+      { id: "Node B (rog)", ip: "100.71.78.45", port: 8102, schemes: "SS.003 + SS.004", role: "Penerimaan Wakaf" },
+      { id: "Node C (msi)", ip: "100.65.222.9", port: 8103, schemes: "SS.005 + SS.006", role: "Penjagaan Aset (Lightweight)" },
+      { id: "Node D (zenbook)", ip: "100.115.177.88", port: 8104, schemes: "SS.007 + SS.008", role: "Penyaluran Manfaat" },
+      { id: "Node E (macbook-pro)", ip: "100.86.164.2", port: 8105, schemes: "SS.009 + SS.010", role: "Keuangan & Pelaporan Level 9" }
+    ];
 
-      const SCHEMES = [
-        { code: "SS.001", title: "Perencanaan Pengelolaan & Pengembangan Harta Benda Wakaf", type: "Okupasi", level: "Level 0", node: "Node A (gmktec)", domain: "Pengembangan · Odoo + n8n" },
-        { code: "SS.002", title: "Pelaksanaan Pengelolaan & Pengembangan Harta Benda Wakaf", type: "Klaster", level: "Level 0", node: "Node A (gmktec)", domain: "Pengembangan · Monitoring ROI" },
-        { code: "SS.003", title: "Perencanaan Penerimaan Harta Benda Wakaf", type: "Okupasi", level: "Level 0", node: "Node B (rog)", domain: "Penerimaan · Screening Wakif" },
-        { code: "SS.004", title: "Pelaksanaan Penerimaan Harta Benda Wakaf", type: "Okupasi", level: "Level 0", node: "Node B (rog)", domain: "Penerimaan · Verifikasi AIW/APAIW" },
-        { code: "SS.005", title: "Perencanaan Penjagaan Harta Benda Wakaf", type: "Klaster", level: "—", node: "Node C (msi)", domain: "Penjagaan · Risk & Takaful" },
-        { code: "SS.006", title: "Pelaksanaan Penjagaan Harta Benda Wakaf", type: "Okupasi", level: "Level 0", node: "Node C (msi)", domain: "Penjagaan · Mosquitto IoT & Audit" },
-        { code: "SS.007", title: "Perencanaan Penyaluran Manfaat & Hasil Pengembangan", type: "Klaster", level: "—", node: "Node D (zenbook)", domain: "Penyaluran · Seleksi Mauquf 'Alaih" },
-        { code: "SS.008", title: "Pelaksanaan Penyaluran Manfaat & Hasil Pengembangan", type: "Okupasi", level: "Level 0", node: "Node D (zenbook)", domain: "Penyaluran · Distribusi & Impact" },
-        { code: "SS.009", title: "Penyajian Informasi Kinerja Keuangan Lembaga Pengelola", type: "Klaster", level: "Level 9", node: "Node E (macbook-pro)", domain: "Keuangan · M4 Analytics & KPI" },
-        { code: "SS.010", title: "Penyusunan Laporan Keuangan Lembaga Pengelola", type: "Klaster", level: "Level 9", node: "Node E (macbook-pro)", domain: "Keuangan · PSAK 412/112 & Audit" }
-      ];
-
-      function sanitizeHost(value, fallback) {
-        const cleaned = String(value || "").trim().replace(/[^a-zA-Z0-9.-]/g, "");
-        return cleaned || fallback;
+    async function probeNode(node) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3000);
+      try {
+        const res = await fetch(`http://${node.ip}:${node.port}/health`, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return { online: false, detail: `HTTP ${res.status}` };
+        const data = await res.json();
+        return { online: data.status === "ok", detail: `mode: ${data.mode || "standard"}` };
+      } catch (err) {
+        clearTimeout(timer);
+        return { online: false, detail: "unreachable" };
       }
+    }
 
-      function loadHosts() {
-        const params = new URLSearchParams(window.location.search);
-        let saved = {};
-        try {
-          saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-        } catch {
-          saved = {};
-        }
-        return {
-          nodeA: sanitizeHost(params.get("nodeA") || saved.nodeA, DEFAULTS.nodeA),
-          nodeE: sanitizeHost(params.get("nodeE") || saved.nodeE, DEFAULTS.nodeE)
-        };
-      }
+    async function refresh() {
+      document.getElementById("clock").textContent = new Date().toLocaleString("id-ID");
+      const container = document.getElementById("nodes");
+      const cards = await Promise.all(CLUSTER_NODES.map(async (node) => {
+        const status = await probeNode(node);
+        const cls = status.online ? "ok" : "down";
+        const label = status.online ? "ONLINE" : "OFFLINE";
+        return `
+          <article class="card">
+            <div class="row">
+              <strong>${node.id}</strong>
+              <span class="badge ${cls}">${label}</span>
+            </div>
+            <p class="sub">${node.role}</p>
+            <p><code>${node.schemes}</code> · <code>${node.ip}:${node.port}</code></p>
+            <div class="sub">Detail: ${status.detail}</div>
+          </article>
+        `;
+      }));
+      container.innerHTML = cards.join("");
+    }
 
-      function saveHosts(hosts) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(hosts));
-        } catch {
-          /* ignore storage quota/privacy restrictions */
-        }
-      }
-
-      const inputA = document.getElementById("host-node-a");
-      const inputE = document.getElementById("host-node-e");
-      const servicesGrid = document.getElementById("services-grid");
-      const schemesGrid = document.getElementById("schemes-grid");
-      const grafanaPanel = document.getElementById("grafana-panel");
-      const grafanaSlot = document.getElementById("grafana-frame-slot");
-      const grafanaBtn = document.getElementById("btn-toggle-grafana");
-      const grafanaLabel = document.getElementById("grafana-src-label");
-      const grafanaExternal = document.getElementById("grafana-external-link");
-
-      let currentHosts = loadHosts();
-      let grafanaVisible = false;
-
-      function renderServices() {
-        const hA = currentHosts.nodeA;
-        const hE = currentHosts.nodeE;
-        const services = [
-          { name: "Grafana Dashboard", role: "Cluster Metrics & Loki", port: "3000", url: `http://${hA}:3000`, node: "Node A" },
-          { name: "Odoo ERP", role: "SS.001+002 Core Registry", port: "8069", url: `http://${hA}:8069`, node: "Node A" },
-          { name: "n8n Automation", role: "LSP BWI Orchestration", port: "5678", url: `http://${hA}:5678`, node: "Node A" },
-          { name: "Prometheus", role: "Time-Series Metrics", port: "9090", url: `http://${hA}:9090`, node: "Node A" },
-          { name: "Loki Ready Check", role: "Cluster Log Store", port: "3100", url: `http://${hA}:3100/ready`, node: "Node A" },
-          { name: "9Router Gateway", role: "LLM Routing Layer", port: "20128", url: `http://${hE}:20128`, node: "Node E" }
-        ];
-
-        servicesGrid.replaceChildren();
-        for (const svc of services) {
-          const a = document.createElement("a");
-          a.className = "card";
-          a.href = svc.url;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-
-          const top = document.createElement("div");
-          top.className = "card-title";
-          const titleSpan = document.createElement("span");
-          titleSpan.textContent = svc.name;
-          const portSpan = document.createElement("span");
-          portSpan.className = "pill";
-          portSpan.textContent = `${svc.node} :${svc.port}`;
-          top.append(titleSpan, portSpan);
-
-          const meta = document.createElement("div");
-          meta.className = "card-meta";
-          meta.textContent = svc.role;
-
-          const urlEl = document.createElement("div");
-          urlEl.className = "card-url";
-          urlEl.textContent = svc.url;
-
-          a.append(top, meta, urlEl);
-          servicesGrid.appendChild(a);
-        }
-      }
-
-      function renderSchemes() {
-        schemesGrid.replaceChildren();
-        for (const s of SCHEMES) {
-          const card = document.createElement("article");
-          card.className = "scheme-card";
-
-          const top = document.createElement("div");
-          top.className = "scheme-top";
-          const code = document.createElement("span");
-          code.className = "scheme-code";
-          code.textContent = s.code;
-          const badge = document.createElement("span");
-          badge.className = s.level === "Level 9" ? "pill pill-l9" : "pill";
-          badge.textContent = `${s.type} · ${s.level}`;
-          top.append(code, badge);
-
-          const name = document.createElement("div");
-          name.className = "scheme-name";
-          name.textContent = s.title;
-
-          const node = document.createElement("div");
-          node.className = "scheme-node";
-          node.textContent = `${s.node} — ${s.domain}`;
-
-          card.append(top, name, node);
-          schemesGrid.appendChild(card);
-        }
-      }
-
-      function updateGrafanaPanel() {
-        const kioskUrl = `http://${currentHosts.nodeA}:3000/d/waqf-cluster-overview?kiosk`;
-        grafanaLabel.textContent = `Embedded Grafana: ${kioskUrl}`;
-        grafanaExternal.href = kioskUrl;
-
-        grafanaSlot.replaceChildren();
-        if (grafanaVisible) {
-          grafanaPanel.classList.add("active");
-          const frame = document.createElement("iframe");
-          frame.src = kioskUrl;
-          frame.title = "WAQF Cluster Overview Grafana";
-          frame.loading = "lazy";
-          grafanaSlot.appendChild(frame);
-          grafanaBtn.textContent = "Hide Embedded Grafana";
-        } else {
-          grafanaPanel.classList.remove("active");
-          grafanaBtn.textContent = "Show Embedded Grafana";
-        }
-      }
-
-      function applyFromInputs() {
-        currentHosts = {
-          nodeA: sanitizeHost(inputA.value, DEFAULTS.nodeA),
-          nodeE: sanitizeHost(inputE.value, DEFAULTS.nodeE)
-        };
-        inputA.value = currentHosts.nodeA;
-        inputE.value = currentHosts.nodeE;
-        saveHosts(currentHosts);
-        renderServices();
-        updateGrafanaPanel();
-      }
-
-      document.getElementById("btn-save-hosts").addEventListener("click", applyFromInputs);
-      document.getElementById("btn-reset-hosts").addEventListener("click", function () {
-        inputA.value = DEFAULTS.nodeA;
-        inputE.value = DEFAULTS.nodeE;
-        applyFromInputs();
-      });
-      grafanaBtn.addEventListener("click", function () {
-        grafanaVisible = !grafanaVisible;
-        updateGrafanaPanel();
-      });
-
-      inputA.value = currentHosts.nodeA;
-      inputE.value = currentHosts.nodeE;
-      renderServices();
-      renderSchemes();
-      updateGrafanaPanel();
-
-      function tickClock() {
-        const el = document.getElementById("clock");
-        el.textContent = new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) + " WIB";
-      }
-      tickClock();
-      setInterval(tickClock, 30000);
-    })();
+    refresh();
+    setInterval(refresh, 15000);
   </script>
 </body>
 </html>

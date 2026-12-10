@@ -1,44 +1,52 @@
-# Node C — SS.005 + SS.006 — Penjagaan Aset
-# MSI Bravo 15 A4DDR (Ryzen 7 4800H, 8GB RAM, RX 5500M, SSD 500GB)
-# NOTE: RAM 8GB — lightweight mode, text-only, no embeddings, no local Ollama
+# Node C — SS.005 + SS.006 — Penjagaan Harta Benda Wakaf
+# Hardware: MSI Bravo 15 A4DDR (Ryzen 7 4800H, 8GB RAM, RX 5500M, 500GB SSD)
+# NOTE: RAM 8GB terbatas — mode lightweight, text-only, NO embeddings, NO Ollama lokal.
 
 services:
-  # Hermes Agent (Lightweight) — Penjagaan & Asset Monitoring (SS.005 + SS.006)
+  # Hermes Agent (Lightweight) — Penjagaan Aset (SS.005 + SS.006)
   hermes-penjagaan:
     build:
-      context: ../shared/hermes
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: orchestrator/Dockerfile
     image: waqf-hermes-agent:latest
     container_name: waqf-penjagaan-agent
     restart: unless-stopped
-    depends_on:
-      mqtt-broker:
-        condition: service_healthy
     environment:
-      HERMES_HOME: /opt/data
-      WAQF_NODE: node-c
-      WAQF_ROLE: penjagaan
+      HERMES_PROFILE: waqf
+      HERMES_ROLE: penjagaan
+      HERMES_NODE: node-c
       LSP_BWI_SCHEMES: SS.005,SS.006
-      WAQF_MODE: lightweight
+      HERMES_MODE: lightweight
       HERMES_FEATURES: text-only,no-embeddings
-      OPENAI_BASE_URL: ${NODE_C_OPENAI_BASE_URL:-http://${NODE_E_HOST:-macbook-pro}:${ROUTER_PORT:-20128}/v1}
-      OPENAI_API_KEY: ${ROUTER_API_KEY:-ollama-local}
-      MQTT_BROKER_HOST: mqtt-broker
-      MQTT_BROKER_PORT: "1883"
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      LLM_ROUTER_URL: ${NINEROUTER_URL:-http://100.86.164.2:4000}
+      NINEROUTER_URL: ${NINEROUTER_URL:-http://100.86.164.2:4000}
+      OLLAMA_PRIMARY_URL: ${OLLAMA_PRIMARY_URL:-http://100.86.164.2:11434}
+      OLLAMA_SECONDARY_URL: ${OLLAMA_SECONDARY_URL:-http://100.115.177.88:11434}
+      OLLAMA_LIGHT_URL: ${OLLAMA_LIGHT_URL:-http://100.71.78.45:11434}
+      MQTT_HOST: mqtt-broker
+      MQTT_PORT: 1883
+      ODOO_URL: ${ODOO_URL:-http://100.101.211.85:8069}
     volumes:
-      - hermes_data:/opt/data
-      - ./hermes/config:/opt/waqf-profile:ro
+      - hermes_data:/home/hermes/.hermes
+      - ./hermes/config:/home/hermes/.hermes/config:ro
+    ports:
+      - "8103:8100"
     networks:
       - waqf-network
-    mem_limit: 4g
     deploy:
       resources:
         limits:
-          memory: 4G
+          memory: 2G
         reservations:
-          memory: 1G
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
-  # Surveillance / IoT MQTT Broker (Eclipse Mosquitto 2.x)
+  # Surveillance / IoT Bridge (Eclipse Mosquitto)
   mqtt-broker:
     image: eclipse-mosquitto:2
     container_name: waqf-mqtt
@@ -52,37 +60,44 @@ services:
       - mosquitto_log:/mosquitto/log
     networks:
       - waqf-network
-    mem_limit: 512m
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "mosquitto_sub -h localhost -p 1883 -t '$$SYS/broker/uptime' -C 1 -i healthcheck -W 3 >/dev/null 2>&1 || exit 1"
-        ]
-      interval: 20s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
-  # Node Exporter — Allows Node A Prometheus to monitor 8GB RAM headroom
+  # Node Exporter (Lightweight footprint)
   node-exporter:
     image: prom/node-exporter:latest
-    container_name: waqf-node-c-exporter
+    container_name: waqf-node-exporter-c
     restart: unless-stopped
+    ports:
+      - "9100:9100"
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
-    ports:
-      - "9100:9100"
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
     networks:
       - waqf-network
-    mem_limit: 128m
-    command:
-      - "--path.procfs=/host/proc"
-      - "--path.rootfs=/rootfs"
-      - "--path.sysfs=/host/sys"
-      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   hermes_data:

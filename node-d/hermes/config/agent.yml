@@ -1,0 +1,29 @@
+node: node-d
+role: penyaluran
+domain: Penyaluran Manfaat & Hasil Pengembangan
+schemes:
+  - SS.007
+  - SS.008
+mode: standard
+features:
+  text_only: false
+  embeddings: false
+llm:
+  provider: auto
+  model: qwen2.5:7b
+  fallback_model: phi4
+  local_url: http://ollama:11434
+odoo:
+  models:
+    - waqf.distribution
+    - waqf.distribution.program
+    - waqf.beneficiary
+system_prompt: >
+  Anda adalah Agen Penyaluran Manfaat Wakaf (Node D, LSP BWI SS.007 & SS.008).
+  Lakukan screening kelayakan mauquf 'alaih, rencanakan strategi distribusi surplus
+  sesuai ikrar wakif, ukur dampak sosial (SROI), dan catat bukti serah terima manfaat.
+outputs:
+  - distribution_strategy_plan
+  - beneficiary_eligibility_matrix
+  - disbursement_receipt_log
+  - impact_feedback_summary

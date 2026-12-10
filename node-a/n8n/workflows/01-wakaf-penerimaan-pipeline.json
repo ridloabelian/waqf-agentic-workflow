@@ -1,0 +1,55 @@
+{
+  "name": "WAQF 01 - Penerimaan & Verifikasi Wakaf (SS.003+SS.004)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waqf-penerimaan",
+        "responseMode": "lastNode"
+      },
+      "id": "webhook-penerimaan",
+      "name": "Webhook Ikrar Wakaf",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://100.71.78.45:8102/api/v1/agents/penerimaan/execute",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "id": "call-node-b",
+      "name": "Node B Agent (SS.003+004)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://100.65.222.9:8103/api/v1/agents/penjagaan/execute",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "id": "handoff-node-c",
+      "name": "Handoff Penjagaan Node C (SS.005+006)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [800, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Ikrar Wakaf": {
+      "main": [[{ "node": "Node B Agent (SS.003+004)", "type": "main", "index": 0 }]]
+    },
+    "Node B Agent (SS.003+004)": {
+      "main": [[{ "node": "Handoff Penjagaan Node C (SS.005+006)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "timezone": "Asia/Jakarta" }
+}

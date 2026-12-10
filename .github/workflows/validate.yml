@@ -1,77 +1,65 @@
-name: Validate WAQF Cluster Configs
+name: Validate WAQF Stack & Agents
 
 on:
   push:
     branches: [main, develop]
     paths:
       - 'node-*/**'
-      - 'shared/**'
+      - 'orchestrator/**'
       - 'scripts/**'
-      - '.github/workflows/validate.yml'
+      - 'shared/**'
+      - 'tests/**'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
       - 'node-*/**'
-      - 'shared/**'
+      - 'orchestrator/**'
       - 'scripts/**'
-      - '.github/workflows/validate.yml'
+      - 'shared/**'
+      - 'tests/**'
+      - '.github/workflows/**'
 
 jobs:
   validate:
-    name: Validate Compose, Scripts, JSON, YAML & LSP BWI
+    name: Validate Compose, Shell Scripts & Orchestrator Tests
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Check Docker Compose v2
-        run: docker compose version
-
-      - name: Validate Docker Compose Files (Nodes A–E)
+      - name: Validate Docker Compose (Nodes A-E)
         run: |
+          docker compose version
           for node in node-a node-b node-c node-d node-e; do
-            echo "🔍 Validating ${node}/docker-compose.yml..."
-            docker compose -f "${node}/docker-compose.yml" config > /dev/null
-            echo "✅ ${node} valid"
+            echo "Validating ${node}/docker-compose.yml..."
+            docker compose --env-file shared/env.example -f "${node}/docker-compose.yml" config > /dev/null
           done
 
-      - name: Validate Shell Scripts (bash -n)
+      - name: Syntax Check Shell Scripts
         run: |
-          shopt -s globstar nullglob
-          for script in scripts/*.sh node-*/**/*.sh shared/**/*.sh; do
-            echo "🔍 Checking syntax: ${script}"
-            bash -n "${script}"
-          done
-          echo "✅ All shell scripts passed syntax check"
+          bash -n scripts/*.sh \
+            node-a/postgres/init-databases.sh \
+            node-d/ollama/pull-models.sh \
+            node-e/ollama/pull-models.sh \
+            node-e/setup-macos.sh \
+            node-f/dashboard/launch-kiosk.sh
 
-      - name: Validate JSON Files (jq)
-        run: |
-          shopt -s globstar nullglob
-          for file in node-*/**/*.json; do
-            echo "🔍 Validating JSON: ${file}"
-            jq empty "${file}"
-          done
-          echo "✅ All JSON files valid"
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-      - name: Validate YAML Files
+      - name: Install Test Dependencies
         run: |
-          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
-          python3 -c '
-          import glob, sys, yaml
-          files = sorted(
-              glob.glob("node-*/**/*.yml", recursive=True)
-              + glob.glob("node-*/**/*.yaml", recursive=True)
-              + glob.glob(".github/workflows/*.yml")
-          )
-          for path in files:
-              print(f"🔍 Parsing YAML: {path}")
-              with open(path, "r", encoding="utf-8") as fh:
-                  yaml.safe_load(fh)
-          print(f"✅ Validated {len(files)} YAML files")
-          '
+          python -m pip install --upgrade pip
+          pip install pyyaml pytest
 
-      - name: Verify LSP BWI Scheme Coverage (SS.001–SS.010)
+      - name: Validate Repository Configs & LSP BWI Bindings
         run: |
-          chmod +x scripts/lsp-bwi-sync.sh
-          ./scripts/lsp-bwi-sync.sh --check
+          PYTHONPATH=orchestrator/src python -m waqf_orchestrator validate-configs --repo-root .
+
+      - name: Run Orchestrator & Compliance Test Suite
+        run: |
+          PYTHONPATH=orchestrator/src pytest -v

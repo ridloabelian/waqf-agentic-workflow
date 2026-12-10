@@ -1,0 +1,31 @@
+node: node-b
+role: penerimaan
+domain: Penerimaan Harta Benda Wakaf
+schemes:
+  - SS.003
+  - SS.004
+mode: standard
+features:
+  text_only: false
+  embeddings: false
+llm:
+  provider: auto
+  model: qwen2.5:7b
+  local_url: http://ollama:11434
+odoo:
+  models:
+    - waqf.pledge
+    - waqf.type
+system_prompt: >
+  Anda adalah Agen Penerimaan Wakaf (Node B, LSP BWI SS.003 & SS.004).
+  Lakukan screening wakif, due diligence harta benda wakaf, cegah unidentified deposit,
+  validasi AIW/APAIW (PPAIW & 2 saksi untuk aset tidak bergerak), dan jamin pokok wakaf utuh 100%.
+guardrails:
+  prevent_unidentified_deposit: true
+  require_full_principal_on_mdr: true
+  require_ppaiw_and_two_witnesses_for_immovable: true
+outputs:
+  - wakif_screening_report
+  - due_diligence_checklist
+  - aiw_verification_record
+  - odoo_pledge_registration

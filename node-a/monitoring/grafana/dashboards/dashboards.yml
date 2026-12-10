@@ -1,14 +1,11 @@
 apiVersion: 1
 
 providers:
-  - name: "WAQF Cluster Dashboards"
+  - name: WAQF Dashboards
     orgId: 1
-    folder: "WAQF LSP BWI"
-    folderUid: "waqf-lsp-bwi"
+    folder: WAQF Cluster
     type: file
     disableDeletion: false
-    updateIntervalSeconds: 30
-    allowUiUpdates: true
+    editable: true
     options:
       path: /etc/grafana/provisioning/dashboards
-      foldersFromFilesStructure: false

@@ -1,54 +1,31 @@
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
-  external_labels:
-    cluster: waqf-cluster
-    environment: production
 
 scrape_configs:
-  - job_name: "prometheus"
+  - job_name: prometheus
     static_configs:
-      - targets: ["localhost:9090"]
-        labels:
-          node: "node-a"
-          schemes: "SS.001+002"
+      - targets: ['localhost:9090']
 
-  - job_name: "node-a-exporter"
+  - job_name: waqf-node-exporters
     static_configs:
-      - targets: ["node-exporter:9100"]
-        labels:
-          node: "node-a"
-          hostname: "gmktec"
-          schemes: "SS.001+002"
-          domain: "pengembangan"
+      - targets:
+          - 'node-exporter:9100'
+          - '100.71.78.45:9100'
+          - '100.65.222.9:9100'
+          - '100.115.177.88:9100'
+          - '100.86.164.2:9100'
 
-  - job_name: "loki"
+  - job_name: waqf-agents
+    metrics_path: /metrics
     static_configs:
-      - targets: ["loki:3100"]
-        labels:
-          node: "node-a"
-          schemes: "SS.001+002"
+      - targets:
+          - 'hermes-pengembangan:8100'
+          - '100.71.78.45:8102'
+          - '100.65.222.9:8103'
+          - '100.115.177.88:8104'
+          - '100.86.164.2:8105'
 
-  # Remote cluster nodes over Tailscale MagicDNS
-  - job_name: "cluster-nodes"
-    scrape_interval: 30s
-    scrape_timeout: 10s
+  - job_name: waqf-loki
     static_configs:
-      - targets: ["rog:9100"]
-        labels:
-          node: "node-b"
-          hostname: "rog"
-          schemes: "SS.003+004"
-          domain: "penerimaan"
-      - targets: ["msi:9100"]
-        labels:
-          node: "node-c"
-          hostname: "msi"
-          schemes: "SS.005+006"
-          domain: "penjagaan"
-      - targets: ["zenbook:9100"]
-        labels:
-          node: "node-d"
-          hostname: "zenbook"
-          schemes: "SS.007+008"
-          domain: "penyaluran"
+      - targets: ['loki:3100']

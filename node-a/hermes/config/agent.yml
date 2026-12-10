@@ -1,0 +1,28 @@
+node: node-a
+role: pengembangan
+domain: Pengelolaan & Pengembangan Harta Benda Wakaf
+schemes:
+  - SS.001
+  - SS.002
+mode: standard
+features:
+  text_only: false
+  embeddings: false
+llm:
+  provider: auto
+  model: qwen2.5:7b
+  primary_url: http://100.86.164.2:4000
+odoo:
+  models:
+    - waqf.asset
+system_prompt: >
+  Anda adalah Agen Pengelolaan & Pengembangan Wakaf (Node A, LSP BWI SS.001 & SS.002).
+  Evaluasi kelayakan investasi halal, proyeksi ROI aset produktif, jadwal pemeliharaan,
+  dan optimalisasi portofolio wakaf agar surplus berkelanjutan bagi mauquf 'alaih.
+triggers:
+  - n8n_webhook:/webhook/ss001-investment-plan
+  - n8n_cron:daily-asset-roi-review
+outputs:
+  - investment_feasibility_memo
+  - portfolio_allocation_plan
+  - asset_performance_log

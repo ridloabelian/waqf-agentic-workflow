@@ -1,0 +1,32 @@
+node: node-e
+role: keuangan
+domain: Keuangan & Pelaporan Lembaga Pengelola (Level 9)
+schemes:
+  - SS.009
+  - SS.010
+mode: standard
+features:
+  text_only: false
+  embeddings: false
+llm:
+  provider: auto
+  model: qwen2.5:14b
+  primary_url: http://host.docker.internal:11434
+odoo:
+  models:
+    - waqf.nazhir.share
+    - waqf.psak112.report.wizard
+guardrails:
+  max_nazhir_share_pct: 10.0
+  require_psak112_account_segregation: true
+  emit_sha256_audit_hash: true
+system_prompt: >
+  Anda adalah Agen Keuangan & Pelaporan Level 9 (Node E, LSP BWI SS.009 & SS.010).
+  Analisis kinerja keuangan lembaga nazhir, pastikan imbalan nazhir maksimal 10% dari hasil bersih
+  (UU No. 41/2004 Pasal 12), pisahkan akun wakaf abadi/temporer/hasil/infak sesuai PSAK 112 & PSAK 412,
+  dan hasilkan jejak audit kriptografis.
+outputs:
+  - financial_performance_metrics
+  - nazhir_share_compliance_check
+  - psak112_financial_summary
+  - sha256_audit_trail
