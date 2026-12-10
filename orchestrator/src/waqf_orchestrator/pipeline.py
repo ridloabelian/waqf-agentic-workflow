@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from .agents import AgentResult, create_agent
+from .naeos_pep import NaeosPepAdapter, NaeosPepRequest, compute_payload_digest
 from .policy_pep import (
     ExecutionGrant,
     PolicyDecision,
@@ -156,21 +158,86 @@ class _PolicyGatedOdooClient:
         engine: RuntimePolicyEngine,
         grant: ExecutionGrant,
         stage: str,
+        external_pep: Optional[NaeosPepAdapter] = None,
+        workflow_run_id: Optional[str] = None,
+        node_id: str = "node-a",
+        correlation_sink: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         self._inner = inner
         self._engine = engine
         self._grant = grant
         self._stage = stage
+        self._external_pep = external_pep
+        self._workflow_run_id = workflow_run_id or f"run-{uuid.uuid4().hex[:12]}"
+        self._node_id = node_id
+        self._correlation_sink = correlation_sink
 
     def create_record(self, model: str, values: Dict[str, Any]) -> Dict[str, Any]:
+        action = f"odoo.create_record:{model}"
         decision = self._engine.evaluate_side_effect(
             grant=self._grant,
             stage=self._stage,
-            action=f"odoo.create_record:{model}",
+            action=action,
             payload=values,
         )
         if not decision.allowed:
             raise PolicyEnforcementError(decision)
+
+        if self._external_pep is not None:
+            snap = self._engine.current_snapshot()
+            payload_digest = compute_payload_digest(values)
+            pep_req = NaeosPepRequest(
+                workflow_run_id=self._workflow_run_id,
+                node_id=self._node_id,
+                subject={"role": self._stage, "node": self._node_id},
+                action=action,
+                resource={"system": "odoo", "model": model},
+                stage=self._stage,
+                policy_version=self._grant.issued_epoch,
+                grant_id=self._grant.grant_id,
+                context={
+                    "payload_digest": payload_digest,
+                    "odoo_model": model,
+                    "field_count": len(values),
+                    "policy_hash": snap.policy_hash,
+                },
+            )
+            pep_resp = self._external_pep.enforce_or_raise(
+                pep_req,
+                expected_policy_version=snap.policy_epoch,
+            )
+            # Final TOCTOU re-check right before executing the Odoo side effect.
+            post_snap = self._engine.current_snapshot()
+            if post_snap.policy_epoch != self._grant.issued_epoch:
+                raise PolicyEnforcementError(
+                    PolicyDecision(
+                        allowed=False,
+                        decision="stale_auth",
+                        reason="stale_authorization_epoch_toctou",
+                        policy_epoch=post_snap.policy_epoch,
+                        grant_id=self._grant.grant_id,
+                        stage=self._stage,
+                        action=action,
+                        policy_hash=post_snap.policy_hash,
+                        external_pep_checked=True,
+                    )
+                )
+            if self._correlation_sink is not None:
+                self._correlation_sink.append(
+                    {
+                        "workflow_run_id": self._workflow_run_id,
+                        "decision_id": pep_resp.decision_id,
+                        "grant_id": self._grant.grant_id,
+                        "stage": self._stage,
+                        "action": action,
+                        "decision": pep_resp.decision,
+                        "reason_code": pep_resp.reason_code,
+                        "policy_version": pep_resp.policy_version,
+                        "grant_status": pep_resp.grant_status,
+                        "payload_digest": payload_digest,
+                    }
+                )
+
         return self._inner.create_record(model, values)
 
 
@@ -188,11 +255,13 @@ class WaqfPipelineOrchestrator:
         odoo_client: Optional[OdooClient] = None,
         audit_chain: Optional[AuditChain] = None,
         policy_engine: Optional[RuntimePolicyEngine] = None,
+        external_pep: Optional[NaeosPepAdapter] = None,
     ) -> None:
         self.llm = llm_provider or build_llm_provider()
         self.odoo = odoo_client or build_odoo_client()
         self.audit = audit_chain or AuditChain()
         self.policy_engine = policy_engine or RuntimePolicyEngine()
+        self.external_pep = external_pep
 
     @staticmethod
     def sample_payload() -> Dict[str, Any]:
@@ -231,12 +300,17 @@ class WaqfPipelineOrchestrator:
         offline_nodes: Optional[Iterable[str]] = None,
         grant: Optional[ExecutionGrant] = None,
         before_stage_hook: Optional[StageHook] = None,
+        external_pep: Optional[NaeosPepAdapter] = None,
+        workflow_run_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Run all 5 LSP BWI stages in canonical order with compliance, PEP gating & failover."""
         working_payload = dict(payload)
         stage_results: Dict[str, Dict[str, Any]] = {}
         failover_events: List[Dict[str, str]] = []
         policy_decisions: List[Dict[str, Any]] = []
+        external_pep_correlations: List[Dict[str, Any]] = []
+        active_pep = external_pep if external_pep is not None else self.external_pep
+        run_id = workflow_run_id or f"run-{uuid.uuid4().hex[:12]}"
         active_grant = grant or self.policy_engine.issue_grant(self.CANONICAL_STAGE_ORDER)
         blocked_stage: Optional[str] = None
         blocked_reason: Optional[str] = None
@@ -294,11 +368,16 @@ class WaqfPipelineOrchestrator:
                 blocked_decision = stage_decision.decision
                 break
 
+            stage_pep_correlations: List[Dict[str, Any]] = []
             gated_odoo = _PolicyGatedOdooClient(
                 inner=self.odoo,
                 engine=self.policy_engine,
                 grant=active_grant,
                 stage=role,
+                external_pep=active_pep,
+                workflow_run_id=run_id,
+                node_id=target_node,
+                correlation_sink=stage_pep_correlations,
             )
             agent = create_agent(role=role, llm_provider=self.llm, odoo_client=gated_odoo)
             try:
@@ -306,6 +385,27 @@ class WaqfPipelineOrchestrator:
             except PolicyEnforcementError as exc:
                 deny_decision: PolicyDecision = exc.decision
                 policy_decisions.append(deny_decision.to_dict())
+                if active_pep is not None and active_pep.decisions:
+                    last_pep = active_pep.decisions[-1]
+                    if (
+                        last_pep.get("workflow_run_id") == run_id
+                        and last_pep.get("stage") == role
+                        and last_pep.get("decision") == "deny"
+                    ):
+                        stage_pep_correlations.append(
+                            {
+                                "workflow_run_id": run_id,
+                                "decision_id": last_pep.get("decision_id"),
+                                "grant_id": active_grant.grant_id,
+                                "stage": role,
+                                "action": last_pep.get("action"),
+                                "decision": last_pep.get("decision"),
+                                "reason_code": last_pep.get("reason_code"),
+                                "policy_version": last_pep.get("policy_version"),
+                                "grant_status": last_pep.get("grant_status"),
+                            }
+                        )
+                external_pep_correlations.extend(stage_pep_correlations)
                 scheme_codes = [scheme.code for scheme in get_schemes_for_role(role)]
                 blocked_dict = {
                     "role": role,
@@ -320,6 +420,8 @@ class WaqfPipelineOrchestrator:
                     "odoo_records": [],
                     "policy_decision": deny_decision.to_dict(),
                 }
+                if stage_pep_correlations:
+                    blocked_dict["external_pep_decisions"] = list(stage_pep_correlations)
                 stage_results[role] = blocked_dict
                 self.audit.append(
                     stage=role,
@@ -336,8 +438,11 @@ class WaqfPipelineOrchestrator:
                 blocked_decision = deny_decision.decision
                 break
 
+            external_pep_correlations.extend(stage_pep_correlations)
             result_dict = result.to_dict()
             result_dict["policy_decision"] = stage_decision.to_dict()
+            if stage_pep_correlations:
+                result_dict["external_pep_decisions"] = list(stage_pep_correlations)
             stage_results[role] = result_dict
 
             self.audit.append(
@@ -371,6 +476,7 @@ class WaqfPipelineOrchestrator:
         overall_status = "completed" if blocked_stage is None else "blocked"
         snap = self.policy_engine.current_snapshot()
         return {
+            "workflow_run_id": run_id,
             "status": overall_status,
             "blocked_stage": blocked_stage,
             "blocked_reason": blocked_reason,
@@ -383,6 +489,7 @@ class WaqfPipelineOrchestrator:
             "policy_epoch": snap.policy_epoch,
             "policy_snapshot": snap.to_dict(),
             "policy_decisions": policy_decisions,
+            "external_pep_decisions": external_pep_correlations,
             "audit_verified": self.audit.verify(),
             "audit_chain_length": len(self.audit.entries),
             "audit_head_hash": self.audit.entries[-1].record_hash if self.audit.entries else None,

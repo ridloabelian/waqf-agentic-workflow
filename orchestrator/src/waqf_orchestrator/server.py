@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 from .agents import AGENT_CLASSES, create_agent
 from .anchor_export import export_governance_anchor_bundle, verify_governance_anchor_bundle
+from .naeos_pep import NaeosPepAdapter
 from .pipeline import AuditChain, WaqfPipelineOrchestrator
 from .policy_pep import RuntimePolicyEngine
 from .providers import LLMProvider, OdooClient, build_llm_provider, build_odoo_client
@@ -29,6 +30,7 @@ class ServerState:
         llm_provider: Optional[LLMProvider] = None,
         odoo_client: Optional[OdooClient] = None,
         policy_engine: Optional[RuntimePolicyEngine] = None,
+        external_pep: Optional[NaeosPepAdapter] = None,
     ) -> None:
         self.node_id = node_id
         self.role = role
@@ -41,11 +43,13 @@ class ServerState:
         self.odoo = odoo_client or build_odoo_client()
         self.audit = AuditChain()
         self.policy_engine = policy_engine or RuntimePolicyEngine()
+        self.external_pep = external_pep
         self.orchestrator = WaqfPipelineOrchestrator(
             llm_provider=self.llm,
             odoo_client=self.odoo,
             audit_chain=self.audit,
             policy_engine=self.policy_engine,
+            external_pep=self.external_pep,
         )
 
 
@@ -274,6 +278,7 @@ def create_http_server(
     llm_provider: Optional[LLMProvider] = None,
     odoo_client: Optional[OdooClient] = None,
     policy_engine: Optional[RuntimePolicyEngine] = None,
+    external_pep: Optional[NaeosPepAdapter] = None,
 ) -> Tuple[ThreadingHTTPServer, ServerState]:
     """Instantiate the WAQF agent HTTP server without blocking."""
     resolved_node = node_id or os.environ.get("HERMES_NODE", "node-a")
@@ -284,6 +289,7 @@ def create_http_server(
         llm_provider=llm_provider,
         odoo_client=odoo_client,
         policy_engine=policy_engine,
+        external_pep=external_pep,
     )
     server = ThreadingHTTPServer((host, port), _make_handler(state))
     return server, state
